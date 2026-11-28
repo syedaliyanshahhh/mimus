@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { DESKTOP_UA_MARKER } from '@/src/lib/desktop';
-import {
-  acceptTermsOnPage,
-  clearMailbox,
-  completeOnboardingOnPage,
-  latestMagicLink,
-} from './helpers';
+import { acceptTermsOnPage, completeOnboardingOnPage, latestMagicLink } from './helpers';
 
 // The desktop app (desktop/) is a webview with this marker in its user
 // agent. Its magic link opens in the system browser, which relays the PKCE
@@ -19,7 +14,6 @@ test.describe('desktop sign-in', () => {
     browser,
   }) => {
     const email = `e2e-desktop-${Date.now()}@example.com`;
-    await clearMailbox();
 
     await page.goto('/sign-in');
     await page.getByLabel('Email').fill(email);
@@ -29,13 +23,15 @@ test.describe('desktop sign-in', () => {
     const link = await latestMagicLink(email);
     expect(new URL(link).searchParams.get('redirect_to')).toMatch(/\/auth\/desktop$/);
 
-    // The system browser: a separate context with no verifier cookie.
-    const systemBrowser = await browser.newContext();
+    // The system browser: a separate context with no verifier cookie, and
+    // no JavaScript, so the relay page's own jump to mimus:// (which
+    // headless Chromium can't open) doesn't run and its fallback link is
+    // what's read. No mailbox clearing here either: links are matched by
+    // this test's unique address, and clearing races parallel specs.
+    const systemBrowser = await browser.newContext({ javaScriptEnabled: false });
     const browserPage = await systemBrowser.newPage();
-    // The relay page then tries to open mimus://, which headless Chromium
-    // has no handler for; read the link the page offers instead.
-    await browserPage.goto(link, { waitUntil: 'commit' });
-    await browserPage.waitForURL((url) => url.pathname === '/auth/desktop');
+    await browserPage.goto(link);
+    await expect(browserPage).toHaveURL(/\/auth\/desktop\?code=/);
     const deepLink = await browserPage
       .getByRole('link', { name: /open mimus/i })
       .getAttribute('href');
@@ -60,7 +56,6 @@ test.describe('desktop sign-in', () => {
 
 test('a plain browser still signs in through /auth/callback', async ({ page }) => {
   const email = `e2e-web-${Date.now()}@example.com`;
-  await clearMailbox();
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: /send magic link/i }).click();
