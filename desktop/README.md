@@ -36,6 +36,11 @@ permissions and nothing else.
 
 ## Builds and signing
 
+Pushes and PRs build for production. To test against dev first, run the Desktop workflow by hand
+(Actions → Desktop → Run workflow) and pick `https://dev.getmimus.io`. Its artifacts end in
+`-dev`. dev.getmimus.io sits behind Vercel's login, so the dev app asks you to sign in to Vercel
+once before the Mimus sign-in page.
+
 `.github/workflows/desktop.yml` builds a universal macOS `.dmg` and a Windows `.msi` and NSIS
 `.exe` as workflow artifacts. They are unsigned until an Apple Developer ID and a Windows
 code-signing certificate are provided. The workflow has the signing env commented out, ready for
