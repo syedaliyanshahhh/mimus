@@ -10,6 +10,14 @@ on:
     branches: [main]
     paths: ['desktop/**', 'src/lib/desktop.ts', '.github/workflows/desktop.yml']
   workflow_dispatch:
+    inputs:
+      mimus_url:
+        description: Site the app loads (baked in at compile time)
+        type: choice
+        options:
+          - https://getmimus.io
+          - https://dev.getmimus.io
+        default: https://getmimus.io
 
 jobs:
   test:
@@ -72,8 +80,12 @@ jobs:
         working-directory: desktop
 
       - uses: tauri-apps/tauri-action@v1
-        # Signing, once the certificates exist (never invent these):
-        # env:
+        env:
+          # Read by base_url() in src-tauri/src/lib.rs. Pushes and PRs build
+          # for production; a manual run can target dev.getmimus.io.
+          MIMUS_URL: ${{ inputs.mimus_url || 'https://getmimus.io' }}
+        # Signing, once the certificates exist (never invent these), goes
+        # in the env above:
         #   APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
         #   APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         #   APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -88,7 +100,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mimus-desktop-${{ matrix.platform }}
+          name: mimus-desktop-${{ matrix.platform }}${{ inputs.mimus_url == 'https://dev.getmimus.io' && '-dev' || '' }}
           path: |
             desktop/src-tauri/target/**/release/bundle/dmg/*.dmg
             desktop/src-tauri/target/**/release/bundle/msi/*.msi
