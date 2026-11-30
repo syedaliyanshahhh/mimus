@@ -9,12 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # Fixed local-dev demo credentials baked into the Supabase CLI's
-      # default config -- the same for everyone who runs `supabase start`
-      # locally, not secrets.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
-      SUPABASE_SECRET_KEY: sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +23,19 @@ jobs:
       - uses: supabase/setup-cli@v3
 
       - run: supabase start
+
+      # Read the local stack's keys at runtime instead of hardcoding them, so
+      # secret scanning doesn't flag the CLI's default local-dev key.
+      - name: Export local Supabase keys
+        run: |
+          eval "$(supabase status -o env)"
+          if [ -z "$PUBLISHABLE_KEY" ] || [ -z "$SECRET_KEY" ]; then
+            echo "supabase status did not return PUBLISHABLE_KEY/SECRET_KEY" >&2
+            exit 1
+          fi
+          echo "::add-mask::$SECRET_KEY"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
 
       - run: npm run lint
       - run: npm run format
