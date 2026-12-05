@@ -16,7 +16,7 @@ describe('published legal documents', () => {
   });
 
   it.each(PUBLISHED)('%s is effective from the current Terms version', (file) => {
-    expect(readLegalDoc(file)).toContain('**Effective date:** October 22, 2026');
-    expect(CURRENT_TERMS_VERSION).toBe('2026-10-22');
+    expect(readLegalDoc(file)).toContain('**Effective date:** December 6, 2026');
+    expect(CURRENT_TERMS_VERSION).toBe('2026-12-06');
   });
 });
