@@ -22,7 +22,7 @@ Write the test before the code it tests. Run it and confirm it fails for the rig
 
 ### The permission boundary lives in the database, not the app
 
-Every visibility rule (private/team/company connected-account visibility, owner/manager/member management matrix, owner-only audit log) is a Postgres RLS policy backed by a `SECURITY DEFINER` SQL function. TypeScript wrappers in `src/server/permissions/*` are thin RPC pass-throughs to those same functions — never a parallel reimplementation — so the TS and SQL layers cannot drift apart. Functions that are internal decision helpers (`get_workspace_role`, `can_manage_member`, `can_see_connected_account`) are explicitly `revoke`d from `anon`/`authenticated`; only functions meant to be called by any role regardless of their own RLS access (`log_agent_request`) are left grantable.
+Every visibility rule (private/team/company connected-account visibility, owner/manager/member management matrix, owner-only audit log) is a Postgres RLS policy backed by a `SECURITY DEFINER` SQL function. TypeScript wrappers in `src/server/permissions/*` are thin RPC pass-throughs to those same functions — never a parallel reimplementation — so the TS and SQL layers cannot drift apart. Decision helpers used inside RLS policies (`get_workspace_role`, `can_manage_member`, `can_see_connected_account`) must stay executable by `anon`/`authenticated`, because policies run them as the querying role. Functions that write on someone's behalf from trusted arguments (`log_agent_request`, `record_agent_spend`, `accept_invite`) are `revoke`d from `public, anon, authenticated` and called only through the service client.
 
 ### Full check suite before every commit
 

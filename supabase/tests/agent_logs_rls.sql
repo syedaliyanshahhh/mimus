@@ -20,15 +20,20 @@ insert into workspace_members (workspace_id, user_id, role) values
   ('ba000000-0000-0000-0000-000000000004', 'ba000000-0000-0000-0000-000000000001', 'owner'),
   ('ba000000-0000-0000-0000-000000000004', 'ba000000-0000-0000-0000-000000000002', 'member');
 
--- Insert always works through the sanctioned function, even for a Member
--- whose role grants them no direct table access.
+-- The service role logs on everyone's behalf; a signed-in user calling the
+-- SECURITY DEFINER function directly could forge entries for any user.
+select log_agent_request('ba000000-0000-0000-0000-000000000004', 'ba000000-0000-0000-0000-000000000002',
+  'lookup', 'interactive', 'fast', 'claude-haiku-4-5', 10, 20, 0.001, '{}'::jsonb, 'ok');
+
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"ba000000-0000-0000-0000-000000000002","role":"authenticated"}';
 
-select lives_ok(
-  $$ select log_agent_request('ba000000-0000-0000-0000-000000000004', 'ba000000-0000-0000-0000-000000000002',
-       'lookup', 'interactive', 'fast', 'claude-haiku-4-5', 10, 20, 0.001, '{}'::jsonb, 'ok') $$,
-  'a Member can log an agent request through the sanctioned function'
+select throws_ok(
+  $$ select log_agent_request('ba000000-0000-0000-0000-000000000004', 'ba000000-0000-0000-0000-000000000001',
+       'lookup', 'interactive', 'fast', 'claude-haiku-4-5', 10, 20, 999, '{}'::jsonb, 'ok') $$,
+  '42501',
+  null,
+  'a signed-in user cannot call log_agent_request to forge an entry'
 );
 
 -- But a raw insert bypassing that function is rejected -- there is no
