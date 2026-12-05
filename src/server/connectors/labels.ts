@@ -24,7 +24,10 @@ export function connectionIdentifier(account: {
   provider: Provider;
   external_account_id: string | null;
   scheduling_url: string | null;
+  provider_team_name?: string | null;
 }): string | null {
+  // A QuickBooks realm id is just a number; the company name means something.
+  if (account.provider === 'quickbooks') return account.provider_team_name ?? null;
   if (account.provider === 'calendly') {
     return account.scheduling_url?.replace(/^https?:\/\//, '') ?? null;
   }

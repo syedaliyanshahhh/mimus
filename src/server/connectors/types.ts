@@ -32,6 +32,8 @@ export interface OAuthCallbackParams {
   userId: string;
   code: string;
   state: string;
+  // QuickBooks names the company the user picked on Intuit's consent screen.
+  realmId?: string;
   // True when the user is granting the extra send-and-book permissions
   // (see writeScopes.ts), not making a first, read-only connection.
   write?: boolean;

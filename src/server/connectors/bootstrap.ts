@@ -6,6 +6,7 @@
 import '@/src/server/connectors/calendly';
 import '@/src/server/connectors/google';
 import '@/src/server/connectors/microsoft';
+import '@/src/server/connectors/quickbooks';
 import '@/src/server/connectors/slack';
 
 export { getConnector } from '@/src/server/connectors/registry';
@@ -15,3 +16,4 @@ export { getConnector } from '@/src/server/connectors/registry';
 // will work.
 export { isGoogleConfigured } from '@/src/server/connectors/google/oauth';
 export { isSlackConfigured } from '@/src/server/connectors/slack/oauth';
+export { isQuickbooksConfigured } from '@/src/server/connectors/quickbooks/oauth';

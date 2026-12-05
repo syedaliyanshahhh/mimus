@@ -53,6 +53,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   calendly_invalid_state: 'That Calendly sign-in expired or came from another session. Try again.',
   calendly_connect_failed: "Couldn't finish connecting Calendly. Try again.",
   calendly_not_configured: "Calendly connection isn't set up on this deployment yet.",
+  quickbooks_denied: 'QuickBooks connection was cancelled.',
+  quickbooks_invalid_state:
+    'That QuickBooks sign-in expired or came from another session. Try again.',
+  quickbooks_connect_failed: "Couldn't finish connecting QuickBooks. Try again.",
+  quickbooks_not_configured: "QuickBooks connection isn't set up on this deployment yet.",
 };
 
 const linkButton =
@@ -158,6 +163,9 @@ async function ConnectionsList({ searchParams }: { searchParams: SearchParams })
           </Link>
           <Link href="/api/connectors/calendly/start" className={linkButton}>
             Connect Calendly
+          </Link>
+          <Link href="/api/connectors/quickbooks/start" className={linkButton}>
+            Connect QuickBooks
           </Link>
         </div>
       </Card>
