@@ -15,13 +15,17 @@ export async function pollDueCalendlyAccounts({
   limit = 10,
   now = new Date(),
 }: { limit?: number; now?: Date } = {}): Promise<{ polled: string[]; failed: string[] }> {
-  const { data } = await createServiceClient()
+  const supabase = createServiceClient();
+  const { data } = await supabase
     .from('connected_accounts')
     .select('id')
     .eq('provider', 'calendly')
     .eq('status', 'connected')
     .is('watch_channel_id', null)
     .lt('last_synced_at', new Date(now.getTime() - POLL_INTERVAL_MS).toISOString())
+    // A failed poll leaves last_synced_at old; ordering by the last attempt
+    // first stops a few failing accounts from taking every run's slots.
+    .order('last_attempt_at', { ascending: true, nullsFirst: true })
     .order('last_synced_at', { ascending: true })
     .limit(limit)
     .throwOnError();
@@ -31,6 +35,11 @@ export async function pollDueCalendlyAccounts({
   // One at a time, so a run stays well inside one function's time limit
   // and one account's failure doesn't stop the rest.
   for (const account of data ?? []) {
+    await supabase
+      .from('connected_accounts')
+      .update({ last_attempt_at: now.toISOString() })
+      .eq('id', account.id)
+      .throwOnError();
     try {
       await getConnector('calendly').poll(account.id);
       polled.push(account.id);
