@@ -44,4 +44,14 @@ describe('connectionIdentifier', () => {
       }),
     ).toBeNull();
   });
+  it('shows a QuickBooks company by name, not by its realm id', () => {
+    expect(
+      connectionIdentifier({
+        provider: 'quickbooks',
+        external_account_id: '9130350000000001',
+        scheduling_url: null,
+        provider_team_name: 'Sandbox Co',
+      }),
+    ).toBe('Sandbox Co');
+  });
 });
