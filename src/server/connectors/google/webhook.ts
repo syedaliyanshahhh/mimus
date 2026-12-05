@@ -3,7 +3,7 @@ import { normalizeGmailMessage } from '@/src/server/connectors/google/gmail';
 import { getAuthorizedClient } from '@/src/server/connectors/google/client';
 import { upsertMessage } from '@/src/server/shared/normalize';
 import { OAuth2Client } from 'google-auth-library';
-import { google } from 'googleapis';
+import { google, type gmail_v1 } from 'googleapis';
 
 // The same mail the first import leaves out (backfill.ts's
 // GMAIL_BACKFILL_EXCLUSIONS search query), expressed as the label ids
@@ -14,11 +14,10 @@ const EXCLUDED_GMAIL_LABELS = new Set(['SPAM', 'TRASH', 'CATEGORY_PROMOTIONS', '
 // whole-mailbox scope -- this never watches a narrower label set.
 const WATCH_LABEL_IDS = ['INBOX'];
 
-// Renew a watch once it's within this long of expiring, not only once it
-// has actually expired -- Gmail watch() lives at most 7 days
-// (604800 seconds), so a daily cron with this buffer always catches it in
-// time even if a single run is missed.
-const RENEW_BUFFER_MS = 24 * 60 * 60 * 1000;
+// Renew a watch once it's within this long of expiring. Must exceed the
+// daily cron period plus Vercel's up-to-an-hour jitter, or a late run then
+// an early one lets it lapse. Gmail watch() lives at most 7 days.
+const RENEW_BUFFER_MS = 48 * 60 * 60 * 1000;
 
 const oidcClient = new OAuth2Client();
 
@@ -107,11 +106,18 @@ async function syncGmailHistory(
 
     let pageToken: string | undefined;
     do {
-      const { data } = await gmail.users.history.list({
-        userId: 'me',
-        startHistoryId,
-        pageToken,
-      });
+      let data: gmail_v1.Schema$ListHistoryResponse;
+      try {
+        ({ data } = await gmail.users.history.list({ userId: 'me', startHistoryId, pageToken }));
+      } catch (err) {
+        // shortcut: Gmail keeps about a week of history; past that the gap is
+        // skipped, not re-imported. Run a bounded re-backfill if that matters.
+        if ((err as { code?: number }).code !== 404) throw err;
+        console.warn(
+          `Gmail history ${startHistoryId} expired for ${connectedAccountId}; skipping ahead`,
+        );
+        break;
+      }
 
       for (const record of data.history ?? []) {
         for (const added of record.messagesAdded ?? []) {
@@ -193,11 +199,16 @@ export async function registerGmailWatch(connectedAccountId: string): Promise<vo
   const supabase = createServiceClient();
   await supabase
     .from('connected_accounts')
-    .update({
-      sync_cursor: data.historyId,
-      watch_expires_at: new Date(Number(data.expiration)).toISOString(),
-    })
+    .update({ watch_expires_at: new Date(Number(data.expiration)).toISOString() })
     .eq('id', connectedAccountId)
+    .throwOnError();
+  // Only seed the cursor: moving an existing one forward on renewal would
+  // skip mail whose push failed and is still being retried.
+  await supabase
+    .from('connected_accounts')
+    .update({ sync_cursor: data.historyId })
+    .eq('id', connectedAccountId)
+    .is('sync_cursor', null)
     .throwOnError();
 }
 

@@ -397,9 +397,24 @@ describe('microsoft webhook', () => {
         .from('connected_accounts')
         .update({
           watch_channel_id: 'sub-fresh',
-          watch_expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 2).toISOString(),
+          // Just renewed: Graph's max lifetime is ~70.5h.
+          watch_expires_at: new Date(Date.now() + 1000 * 60 * 60 * 67).toISOString(),
         })
         .eq('id', freshAccountId)
+        .throwOnError();
+
+      // 30h left: the next daily run may come after it lapses, so renew now.
+      const { connectedAccountId: soonAccountId } = await makeConnectedAccount(
+        'email',
+        'soon@example.com',
+      );
+      await supabase
+        .from('connected_accounts')
+        .update({
+          watch_channel_id: 'sub-soon',
+          watch_expires_at: new Date(Date.now() + 1000 * 60 * 60 * 30).toISOString(),
+        })
+        .eq('id', soonAccountId)
         .throwOnError();
 
       const patch = vi.fn(async () => ({}));
@@ -409,6 +424,7 @@ describe('microsoft webhook', () => {
       const result = await renewGraphSubscriptionsIfNeeded();
 
       expect(result.renewed).toContain(dueAccountId);
+      expect(result.renewed).toContain(soonAccountId);
       expect(result.renewed).not.toContain(freshAccountId);
       // renewGraphSubscriptionsIfNeeded is intentionally a global query, and
       // other test files run in parallel against the same database -- so only
