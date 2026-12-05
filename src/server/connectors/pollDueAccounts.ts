@@ -1,7 +1,7 @@
-// Re-syncs Calendly accounts that have no webhook subscription: Calendly's
-// Free plan has none, so polling is the only way their new and cancelled
-// bookings arrive. Kept at the connectors root, like resumeBackfills.ts,
-// so the cron route can import it.
+// Re-syncs one provider's accounts that have no webhook subscription:
+// Calendly's Free plan has none, and QuickBooks' daily catch-up runs here
+// too. Kept at the connectors root, like resumeBackfills.ts, so the cron
+// routes can import it.
 import { createServiceClient } from '@/src/db/service';
 import { getConnector } from '@/src/server/connectors/bootstrap';
 
@@ -11,15 +11,15 @@ const POLL_INTERVAL_MS = 10 * 60 * 1000;
 // Longest-waiting first. Accounts whose first import never finished are
 // left to resume-backfills, and accounts that need reconnecting are
 // skipped (the token refresh that failed for them would only fail again).
-export async function pollDueCalendlyAccounts({
-  limit = 10,
-  now = new Date(),
-}: { limit?: number; now?: Date } = {}): Promise<{ polled: string[]; failed: string[] }> {
+export async function pollDueAccounts(
+  provider: 'calendly' | 'quickbooks',
+  { limit = 10, now = new Date() }: { limit?: number; now?: Date } = {},
+): Promise<{ polled: string[]; failed: string[] }> {
   const supabase = createServiceClient();
   const { data } = await supabase
     .from('connected_accounts')
     .select('id')
-    .eq('provider', 'calendly')
+    .eq('provider', provider)
     .eq('status', 'connected')
     .is('watch_channel_id', null)
     .lt('last_synced_at', new Date(now.getTime() - POLL_INTERVAL_MS).toISOString())
@@ -41,10 +41,10 @@ export async function pollDueCalendlyAccounts({
       .eq('id', account.id)
       .throwOnError();
     try {
-      await getConnector('calendly').poll(account.id);
+      await getConnector(provider).poll(account.id);
       polled.push(account.id);
     } catch (err) {
-      console.error(`Polling Calendly account ${account.id} failed`, err);
+      console.error(`Polling ${provider} account ${account.id} failed`, err);
       failed.push(account.id);
     }
   }
