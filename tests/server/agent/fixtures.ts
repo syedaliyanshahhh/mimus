@@ -18,8 +18,8 @@ export interface AgentFixture {
   bob: FixtureUser;
   connect(
     user: FixtureUser,
-    provider: 'google' | 'microsoft' | 'slack' | 'calendly',
-    accountType: 'email' | 'calendar' | 'slack' | 'scheduling',
+    provider: 'google' | 'microsoft' | 'slack' | 'calendly' | 'quickbooks',
+    accountType: 'email' | 'calendar' | 'slack' | 'scheduling' | 'accounting',
     visibility?: 'private' | 'team' | 'company',
   ): Promise<string>;
   signIn(user: FixtureUser): Promise<SupabaseClient>;
