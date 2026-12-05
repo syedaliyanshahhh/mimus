@@ -5,7 +5,7 @@ import { seedConnectedAccount, signInViaMagicLink, workspaceOf } from './helpers
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-test('Canopy Finance shows receivables from QuickBooks and swoops to an invoice', async ({
+test('Canopy Finance shows receivables from QuickBooks and swoops to the invoice’s Ground', async ({
   page,
 }) => {
   const stamp = Date.now();
@@ -50,4 +50,11 @@ test('Canopy Finance shows receivables from QuickBooks and swoops to an invoice'
 
   await card.click();
   await page.waitForURL((url) => url.pathname === `/ground/invoice/${data!.id}`);
+  await expect(page.getByRole('heading', { name: `Invoice #1037 · Acme ${stamp}` })).toBeVisible();
+  await expect(page.getByText('$1,500 · $1,500 due · Overdue 45 days')).toBeVisible();
+
+  // An id that isn't there (or isn't yours) shows not-found. It streams, so
+  // the status is 200 like the other notFound() pages (ask.spec.ts).
+  await page.goto(`/ground/invoice/${crypto.randomUUID()}`);
+  await expect(page.getByText(/not found|404/i).first()).toBeVisible();
 });
