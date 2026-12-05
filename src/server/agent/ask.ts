@@ -195,6 +195,7 @@ export async function askMimus({
       sourceIds: {
         messages: sources.filter((s) => s.kind === 'message').map((s) => s.id),
         events: sources.filter((s) => s.kind === 'event').map((s) => s.id),
+        accounting: sources.filter((s) => s.kind === 'accounting').map((s) => s.id),
       },
       status: result.status,
     });
