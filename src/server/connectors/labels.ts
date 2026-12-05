@@ -8,6 +8,7 @@ const LABELS: Record<Provider, Partial<Record<AccountType, string>>> = {
   microsoft: { email: 'Outlook Mail', calendar: 'Outlook Calendar' },
   slack: { slack: 'Slack' },
   calendly: { scheduling: 'Calendly' },
+  quickbooks: { accounting: 'QuickBooks' },
 };
 
 export function connectionLabel(provider: Provider, accountType: AccountType): string {
