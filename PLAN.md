@@ -265,17 +265,18 @@ Plan of record:
 
 ## External accounts — when each is first needed
 
-| Credential                             | Needed at        | Status                                                                            |
-| -------------------------------------- | ---------------- | --------------------------------------------------------------------------------- |
-| Vercel project                         | M1.16            | In progress — app is deploy-ready (`vercel.json`, README); owner creating project |
-| Supabase Cloud project                 | M1.16            | ✅ Done — `mimus-staging` project created and migrated                            |
-| Resend account                         | M1.7             | ✅ Done — sandbox mode (no verified domain yet)                                   |
-| Stripe account                         | M1.11            | Pending — skeleton built, no real test-mode keys yet                              |
-| Google Cloud project (OAuth + Pub/Sub) | M2 start         | OAuth ✅ done for local dev (live-tested 2026-10-09); Pub/Sub topic still pending |
-| Microsoft Entra app (multi-tenant)     | M2, after Google | Pending — connector code-complete and merged, blocked on this for live testing    |
-| Slack app                              | M3 start         | Pending — connector merged, blocked on this for live testing                      |
-| Calendly OAuth app                     | M3 start         | Pending — connector merged, blocked on this for live testing                      |
-| OpenAI API key                         | M4 start         | Provided by the repo owner (2026-10-11); set `OPENAI_API_KEY` for live testing    |
+| Credential                             | Needed at            | Status                                                                                                                                                                                                                                                                            |
+| -------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel project                         | M1.16                | In progress — app is deploy-ready (`vercel.json`, README); owner creating project                                                                                                                                                                                                 |
+| Supabase Cloud project                 | M1.16                | ✅ Done — `mimus-staging` project created and migrated                                                                                                                                                                                                                            |
+| Resend account                         | M1.7                 | ✅ Done — sandbox mode (no verified domain yet)                                                                                                                                                                                                                                   |
+| Stripe account                         | M1.11                | Pending — skeleton built, no real test-mode keys yet                                                                                                                                                                                                                              |
+| Google Cloud project (OAuth + Pub/Sub) | M2 start             | OAuth ✅ done for local dev (live-tested 2026-10-09); Pub/Sub topic still pending                                                                                                                                                                                                 |
+| Microsoft Entra app (multi-tenant)     | M2, after Google     | Pending — connector code-complete and merged, blocked on this for live testing                                                                                                                                                                                                    |
+| Slack app                              | M3 start             | Pending — connector merged, blocked on this for live testing                                                                                                                                                                                                                      |
+| Calendly OAuth app                     | M3 start             | Pending — connector merged, blocked on this for live testing                                                                                                                                                                                                                      |
+| Intuit developer app (QuickBooks)      | quickbookplan step 2 | Pending — connector, sync, webhooks, Sky/Universe/Canopy/Ground and agent tool merged with mocked Intuit; needs sandbox Client ID/Secret + webhook verifier token in `.env.local` for live testing, then the Intuit app questionnaire and production keys (Vercel Production env) |
+| OpenAI API key                         | M4 start             | Provided by the repo owner (2026-10-11); set `OPENAI_API_KEY` for live testing                                                                                                                                                                                                    |
 
 Ask for each at the point it's first needed — never invent a value.
 

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** October 22, 2026
+**Effective date:** December 6, 2026
 
 This Privacy Policy explains what personal information Mimus collects, why, who it goes to, how long we keep it, and the choices you have. It covers the Mimus web app at https://getmimus.io ("Mimus", "the Service").
 
@@ -42,6 +42,10 @@ Mimus only reads data from services you explicitly connect. Connecting is option
   - What we store: messages from public and private channels **you are a member of**, from the last 90 days onward.
   - We never request access to direct messages or group DMs, and we filter them out again if one ever arrives.
 - **Calendly:** your scheduled events and their invitees, from 90 days ago to one year ahead, and the link to your public Calendly booking page (so a scheduling reply can offer it). We never create, change or cancel bookings.
+- **QuickBooks Online:**
+  - What we store: your chart of accounts and account balances; customers and vendors (names and contact details); invoices, payments, bills, bill payments, estimates, sales receipts, credit memos, deposits and expenses from the last 24 months onward; classes and departments; and summary reports (profit and loss, balance sheet, cash flow, and aged receivables and payables). We also keep a daily record of your total bank balance, to show how cash changes over time.
+  - Access is read-only. Intuit's permission covers all accounting data and has no read-only option, so Mimus enforces the limit itself: it only ever reads from QuickBooks and never creates, changes or deletes anything in your books or moves money.
+  - Each QuickBooks company you connect is a separate connection. We keep it up to date when QuickBooks tells us something changed, and once a day.
 - **People in your data:** to show who a message or meeting involves, we store the names and email addresses of senders, recipients and attendees found in your connected data. These may be people who don't use Mimus.
 - **Access tokens:** the tokens each service issues so Mimus can read your data (and, if you allow it, send scheduling replies and book meetings). We encrypt them with AES-256-GCM before storing them, and they are never shown to anyone in the app.
 
@@ -192,7 +196,7 @@ We do not use your information for advertising and we do not sell it.
 We use these service providers ("processors"). Each receives only what it needs to provide its service to us, under contract:
 
 - **Supabase** stores our database and runs sign-in, including sending the one-time sign-in emails. It holds all the information described in this policy. Data is stored in the United States (US East).
-- **OpenAI** generates AI answers. It receives your question and the excerpts described in section 3.
+- **OpenAI** generates AI answers. It receives your question, the excerpts described in section 3, and, when you ask about money, the QuickBooks figures and records relevant to your question.
   - We send requests with storage turned off (`store: false`), and OpenAI does not use API data to train its models.
   - OpenAI may retain API inputs and outputs for up to 30 days to monitor for abuse, then deletes them.
 - **Resend** delivers invitation emails. It receives the recipient's email address and the email contents.
@@ -201,7 +205,7 @@ We use these service providers ("processors"). Each receives only what it needs 
 
 The current list of these providers, with what each receives and where, is in the subprocessor list of our [Data Processing Agreement](/dpa).
 
-**Services you connect** (Google, Microsoft, Slack and Calendly) are not our processors. We only read data from them with your permission. If you allow sending and booking, we also use your Google or Microsoft account to send the scheduling replies and create the meetings described in section 2. We never send a service your data from other services, except that a scheduling reply can include your Calendly link.
+**Services you connect** (Google, Microsoft, Slack, Calendly and Intuit QuickBooks) are not our processors. We only read data from them with your permission. If you allow sending and booking, we also use your Google or Microsoft account to send the scheduling replies and create the meetings described in section 2. We never send a service your data from other services, except that a scheduling reply can include your Calendly link.
 
 **Other disclosures:**
 
@@ -210,7 +214,7 @@ The current list of these providers, with what each receives and where, is in th
 
 ## 6. How long we keep information
 
-- **Connected-service data** (messages, events, contacts, tokens, and the connection record with the account's email address and permissions): kept while the service stays connected. Deleted immediately when you disconnect it or delete your account.
+- **Connected-service data** (messages, events, accounting records and reports, contacts, tokens, and the connection record with the account's email address and permissions): kept while the service stays connected. Deleted immediately when you disconnect it or delete your account. When you disconnect QuickBooks, we also ask Intuit to revoke Mimus's access.
 - **Scheduling proposals:** kept while the email they answer is stored. Deleted with it when you disconnect that account, and when you delete your account.
 - **Scheduling settings and approval level:** kept until you delete your account.
 - **Emails and invitations Mimus sent for you:** these live in your own email and calendar account, and in the other person's, like any email you send. Deleting them there is up to you; Mimus doesn't delete them.

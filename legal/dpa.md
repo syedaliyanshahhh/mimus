@@ -1,6 +1,6 @@
 # Data Processing Agreement
 
-**Effective date:** October 22, 2026
+**Effective date:** December 6, 2026
 
 This Data Processing Agreement ("DPA") forms part of the agreement between EVG (USA) Management Inc., doing business as Mimus.io and AI Teammates ("Mimus", "we", "us"), and the organization that uses Mimus ("Customer", "you"). That agreement is our [Terms of Service](/terms), or a separate signed agreement if there is one. This DPA applies to personal data we process on your behalf when providing Mimus at https://getmimus.io (the "Service").
 
@@ -8,7 +8,7 @@ If this DPA conflicts with the Terms of Service, this DPA prevails for the proce
 
 ## 1. Definitions
 
-- **Customer Personal Data:** personal data in the content your members connect to Mimus (email, calendar, Slack and Calendly data, as listed in the [Privacy Policy](/privacy)) and that we process for you.
+- **Customer Personal Data:** personal data in the content your members connect to Mimus (email, calendar, Slack, Calendly and QuickBooks data, as listed in the [Privacy Policy](/privacy)) and that we process for you.
 - **Data Protection Laws:** all laws that apply to that processing, including, where they apply, the California Consumer Privacy Act as amended by the CPRA ("CCPA"), the EU GDPR and the UK GDPR.
 - **Subprocessor:** a third party we engage to process Customer Personal Data.
 - "Controller", "processor", "data subject", "personal data breach" and "processing" have the meanings given in the GDPR. "Business", "service provider" and "sell" or "share" have the meanings given in the CCPA.
@@ -40,7 +40,7 @@ We will comply with the CCPA's obligations for service providers and tell you if
 
 - **Subject matter and purpose:** importing, storing, searching and displaying your connected data, answering your members' questions with AI, and (only where a member turns it on) sending scheduling replies and booking meetings.
 - **Data subjects:** your members, and the people who appear in their connected data (senders, recipients, attendees and Slack channel members).
-- **Types of data:** names, email addresses, email content and headers, calendar events, Slack channel messages and Calendly bookings, as listed in section 2 of the [Privacy Policy](/privacy). We don't intentionally process special categories of data, but they may appear in the content your members connect.
+- **Types of data:** names, email addresses, email content and headers, calendar events, Slack channel messages, Calendly bookings, and QuickBooks accounting records (customers, vendors, invoices, bills, payments and reports), as listed in section 2 of the [Privacy Policy](/privacy). We don't intentionally process special categories of data, but they may appear in the content your members connect.
 - **Duration:** for as long as the data stays connected, as described in section 8 below.
 - A per-connector schedule, agreed with each Customer, records which services you connect and their settings.
 
@@ -94,7 +94,7 @@ You authorize us to use the subprocessors listed below. Each is bound by written
 
 We will tell you at least 30 days before adding or replacing a subprocessor, by email or in the app. You may object on reasonable data-protection grounds within that period. If we can't resolve the objection, you may end the affected part of the Service.
 
-The services your members connect (Google, Microsoft, Slack and Calendly) are not our subprocessors. We read data from them on your members' instructions.
+The services your members connect (Google, Microsoft, Slack, Calendly and Intuit QuickBooks) are not our subprocessors. We read data from them on your members' instructions.
 
 ## 10. Help with data subject requests and compliance
 
