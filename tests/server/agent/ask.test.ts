@@ -298,6 +298,22 @@ describe('askMimus: Who -> Router -> Tools -> Answer', () => {
     expect(result).toMatchObject({ module: 'draft', tier: 'standard' });
   });
 
+  it('records the spend of model calls made before a later call fails', async () => {
+    const { provider } = scriptedProvider({ module: 'lookup', tier: 'fast', confidence: 0.9 }, [
+      callTool('searchMessages', { query: 'lease' }),
+      () => {
+        throw new Error('provider died mid-answer');
+      },
+    ]);
+
+    await expect(
+      askMimus({ ctx: alice, question: 'lease?', module: 'lookup', provider }),
+    ).rejects.toThrow('provider died mid-answer');
+
+    // The first (successful) call cost money even though the answer failed.
+    expect((await getMonthlySpend(fx.workspaceId)).spentUsd).toBeGreaterThan(0);
+  });
+
   it('logs a failed request as an error and rethrows', async () => {
     const provider: AiProvider = {
       complete: vi.fn(async (request: AiCompletionRequest) => {

@@ -96,4 +96,18 @@ describe('spend counters (real local Supabase)', () => {
     await expect(getMonthlySpend(other!.id)).resolves.toEqual({ capUsd: null, spentUsd: 0 });
     await expect(resolveSpendCappedTier(other!.id, 'deep')).resolves.toBe('deep');
   });
+  it('blocks AI for a read-only (past due or canceled) workspace, whatever its cap', async () => {
+    const { data: lapsed } = await supabase
+      .from('workspaces')
+      .insert({ company_id: companyId, name: 'Lapsed ws' })
+      .select('id')
+      .single()
+      .throwOnError();
+    await supabase
+      .from('workspace_subscriptions')
+      .insert({ workspace_id: lapsed!.id, status: 'past_due' })
+      .throwOnError();
+
+    await expect(resolveSpendCappedTier(lapsed!.id, 'fast')).resolves.toBeNull();
+  });
 });
