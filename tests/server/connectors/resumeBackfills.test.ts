@@ -135,4 +135,37 @@ describe('resumeUnfinishedBackfills', () => {
     expect(result.failed).toEqual([first]);
     expect(result.resumed).toEqual([second]);
   });
+  it('marks an account whose grant was revoked as needing reconnection', async () => {
+    const [revoked] = await makeAccounts([{ createdAt: '2000-01-01T00:00:00Z' }]);
+    backfill.mockRejectedValue(
+      Object.assign(new Error('invalid_grant'), { response: { data: { error: 'invalid_grant' } } }),
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await resumeUnfinishedBackfills({ limit: 1, now: NOW });
+
+    const { data } = await supabase
+      .from('connected_accounts')
+      .select('status')
+      .eq('id', revoked)
+      .single()
+      .throwOnError();
+    expect(data!.status).toBe('needs_reauth');
+  });
+
+  it('moves a failing account to the back so it cannot block newer imports', async () => {
+    const [failing, waiting] = await makeAccounts([
+      { createdAt: '2000-01-01T00:00:00Z' },
+      { createdAt: '2000-01-02T00:00:00Z' },
+    ]);
+    backfill.mockImplementation(async (id: string) => {
+      if (id === failing) throw new Error('Gmail is having a bad day');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await resumeUnfinishedBackfills({ limit: 1, now: NOW });
+    await resumeUnfinishedBackfills({ limit: 1, now: NOW });
+
+    expect(backfill.mock.calls.map(([id]) => id)).toEqual([failing, waiting]);
+  });
 });
