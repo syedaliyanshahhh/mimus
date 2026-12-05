@@ -1,0 +1,53 @@
+import { createServiceClient } from '@/src/db/service';
+import { expect, test } from '@playwright/test';
+import { seedConnectedAccount, signInViaMagicLink, workspaceOf } from './helpers';
+
+const isoDaysAgo = (days: number) =>
+  new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+test('Canopy Finance shows receivables from QuickBooks and swoops to an invoice', async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const email = `e2e-finance-${stamp}@example.com`;
+  await signInViaMagicLink(page, email);
+
+  // Without books, Finance keeps the empty state.
+  await page.goto('/canopy/finance');
+  await expect(page.getByText('Overdue AR')).toHaveCount(0);
+
+  const books = await seedConnectedAccount(email, { provider: 'quickbooks' });
+  const { workspaceId } = await workspaceOf(email);
+  const { data } = await createServiceClient()
+    .from('accounting_records')
+    .insert([
+      {
+        workspace_id: workspaceId,
+        connected_account_id: books,
+        entity: 'Invoice',
+        provider_id: `inv-${stamp}`,
+        name: `Acme ${stamp}`,
+        number: '1037',
+        total: 1500,
+        balance: 1500,
+        currency: 'USD',
+        txn_date: isoDaysAgo(75),
+        due_date: isoDaysAgo(45),
+        raw: {},
+      },
+    ])
+    .select('id')
+    .single()
+    .throwOnError();
+
+  await page.reload();
+  await expect(page.getByText('Overdue AR')).toBeVisible();
+  const column = page.getByRole('region', { name: '31–60 days' });
+  const card = column.getByRole('link', { name: new RegExp(`Acme ${stamp}`) });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('$1,500');
+  await expect(page.getByText(`Acme ${stamp} owes 100% of overdue receivables`)).toBeVisible();
+
+  await card.click();
+  await page.waitForURL((url) => url.pathname === `/ground/invoice/${data!.id}`);
+});
