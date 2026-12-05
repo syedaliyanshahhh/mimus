@@ -59,6 +59,8 @@ async function BillingContent() {
 
       <ul className="flex flex-col gap-3">
         {(plans ?? []).map((plan) => {
+          // A second checkout would bill twice; plan changes go through Stripe's page.
+          const live = subscription?.status === 'active' || subscription?.status === 'trialing';
           const current = subscription?.plan_id === plan.id ? subscription : null;
           const isCurrent = current !== null;
           return (
@@ -77,7 +79,7 @@ async function BillingContent() {
                   </p>
                 )}
               </div>
-              {!isCurrent && role === 'owner' && <SubscribeButton planId={plan.id} />}
+              {!isCurrent && !live && role === 'owner' && <SubscribeButton planId={plan.id} />}
             </li>
           );
         })}
