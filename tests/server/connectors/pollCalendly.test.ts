@@ -151,4 +151,19 @@ describe('pollDueCalendlyAccounts', () => {
 
     expect(result).toEqual({ polled: [working], failed: [failing] });
   });
+  it('moves an account whose poll keeps failing to the back of the queue', async () => {
+    const [failing, waiting] = await makeAccounts([
+      { lastSyncedAt: '2001-01-01T00:00:00Z' },
+      { lastSyncedAt: '2001-02-01T00:00:00Z' },
+    ]);
+    poll.mockImplementation(async (id) => {
+      if (id === failing) throw new Error('Calendly API request failed: 500');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await pollDueCalendlyAccounts({ now: NOW, limit: 1 });
+    const second = await pollDueCalendlyAccounts({ now: NOW, limit: 1 });
+
+    expect(second.polled).toEqual([waiting]);
+  });
 });

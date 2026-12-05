@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/src/db/service';
+import { markNeedsReauthIfRevoked } from '@/src/server/connectors/authErrors';
 import { normalizeGmailMessage } from '@/src/server/connectors/google/gmail';
 import { getAuthorizedClient } from '@/src/server/connectors/google/client';
 import { upsertMessage } from '@/src/server/shared/normalize';
@@ -237,6 +238,7 @@ export async function renewGmailWatchesIfNeeded(): Promise<{
       await registerGmailWatch(connectedAccountId);
       renewed.push(connectedAccountId);
     } catch (err) {
+      await markNeedsReauthIfRevoked(err, connectedAccountId);
       failed.push({ connectedAccountId, error: err instanceof Error ? err.message : String(err) });
     }
   }
