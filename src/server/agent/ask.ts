@@ -73,6 +73,9 @@ async function attemptAnswer(
   history: AiMessage[],
   tier: ModelTier,
   now: Date,
+  // Every completion is also pushed here as it arrives, so its cost is
+  // billed even if a later round throws.
+  spent: AiCompletion[],
   onEvent?: OnEvent,
 ): Promise<Attempt> {
   const messages: AiMessage[] = [...history, { role: 'user', content: question }];
@@ -89,6 +92,7 @@ async function attemptAnswer(
       ...(onEvent ? { onTextDelta: (text: string) => onEvent({ type: 'delta', text }) } : {}),
     });
     completions.push(completion);
+    spent.push(completion);
     messages.push({ role: 'assistant', content: completion.content });
 
     const toolCalls = completion.content.filter((block) => block.type === 'tool_use');
@@ -198,6 +202,8 @@ export async function askMimus({
     return { ...result, status: result.status === 'error' ? 'no_answer' : result.status, logId };
   };
 
+  // shortcut: checked once up front, so parallel requests near the cap can all
+  // pass and overshoot it; reserve spend atomically in SQL once plans have caps.
   const cappedTier = await resolveSpendCappedTier(ctx.workspaceId, route.tier, now);
   if (cappedTier === null) {
     return finish(
@@ -229,9 +235,9 @@ export async function askMimus({
           history,
           tier,
           now,
+          completions,
           onEvent,
         );
-        completions.push(...attempt.completions);
         return attempt;
       },
       passes: (attempt) => attempt.finished && attempt.answer.length > 0,
@@ -263,7 +269,10 @@ export async function askMimus({
         tier: cappedTier,
       },
       completions.at(-1)?.modelId ?? '',
-    ).catch(() => undefined);
+    ).catch((logError) => {
+      // Rethrow the original error below, but don't lose unbilled spend silently.
+      console.error('askMimus: failed to log/record spend for a failed request', logError);
+    });
     throw err;
   }
 }

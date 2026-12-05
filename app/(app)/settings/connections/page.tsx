@@ -34,6 +34,8 @@ interface AccountRow {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
+  read_only:
+    'This workspace is read-only until billing is fixed, so no new accounts can be connected.',
   google_denied: 'Google connection was cancelled.',
   google_invalid_state: 'That Google sign-in expired or came from another session. Try again.',
   google_connect_failed: "Couldn't finish connecting Google. Try again.",
