@@ -12,10 +12,16 @@ const REVOKED_CODES = new Set([
 
 export function isRevokedAuthError(err: unknown): boolean {
   const e = err as
-    | { errorCode?: string; data?: { error?: string }; response?: { data?: { error?: string } } }
+    | {
+        code?: unknown;
+        errorCode?: string;
+        data?: { error?: string };
+        response?: { data?: { error?: string } };
+      }
     | undefined;
-  return [e?.errorCode, e?.data?.error, e?.response?.data?.error].some(
-    (code) => code !== undefined && REVOKED_CODES.has(code),
+  // code: our own token errors (CalendlyTokenError, QuickbooksTokenError).
+  return [e?.code, e?.errorCode, e?.data?.error, e?.response?.data?.error].some(
+    (code) => typeof code === 'string' && REVOKED_CODES.has(code),
   );
 }
 
