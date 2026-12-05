@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Effective date:** October 22, 2026
+**Effective date:** December 6, 2026
 
 These Terms govern your use of Mimus, the web app at https://getmimus.io (the "Service"), provided by EVG (USA) Management Inc., doing business as Mimus.io and AI Teammates ("Mimus", "we", "us").
 
@@ -28,7 +28,7 @@ You must be at least 18 years old and able to form a binding contract, and you c
 
 ## 4. Connecting other services
 
-Mimus works by reading data from services you choose to connect: Google (Gmail and Calendar), Microsoft (Outlook mail and calendar), Slack and Calendly.
+Mimus works by reading data from services you choose to connect: Google (Gmail and Calendar), Microsoft (Outlook mail and calendar), Slack, Calendly and QuickBooks Online (read-only).
 
 - You authorize Mimus to access each service with the read-only permissions shown when you connect it. Our [Privacy Policy](/privacy) says exactly what we do with that data.
 - **Sending and booking are optional.** If you click "Allow sending and booking" for a Google or Microsoft account, you also authorize Mimus to send scheduling replies from that account and to create meetings on its calendar, within the approval level you choose (section 7).
