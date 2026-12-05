@@ -1,4 +1,4 @@
-import { pollDueCalendlyAccounts } from '@/src/server/connectors/pollCalendly';
+import { pollDueAccounts } from '@/src/server/connectors/pollDueAccounts';
 import { cronAuthError } from '@/src/server/http/cronAuth';
 import { type NextRequest } from 'next/server';
 
@@ -14,7 +14,7 @@ async function run(request: NextRequest) {
   const denied = cronAuthError(request);
   if (denied) return denied;
 
-  const result = await pollDueCalendlyAccounts();
+  const result = await pollDueAccounts('calendly');
   return Response.json(result);
 }
 
