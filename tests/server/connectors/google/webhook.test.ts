@@ -300,6 +300,31 @@ describe('google webhook', () => {
       expect(account!.sync_cursor).toBe('150');
     });
 
+    it('skips ahead when the stored cursor is too old for Gmail history (404)', async () => {
+      const { connectedAccountId } = await makeConnectedAccount();
+      await supabase
+        .from('connected_accounts')
+        .update({ sync_cursor: '1' })
+        .eq('id', connectedAccountId)
+        .throwOnError();
+      const historyPrototype = Object.getPrototypeOf(
+        google.gmail({ version: 'v1', auth: new google.auth.OAuth2() }).users.history,
+      );
+      vi.spyOn(historyPrototype, 'list').mockRejectedValue(
+        Object.assign(new Error('Requested entity was not found.'), { code: 404 }),
+      );
+
+      await handleGmailPushNotification({ emailAddress: FOUNDER, historyId: '700' });
+
+      const { data: account } = await supabase
+        .from('connected_accounts')
+        .select('sync_cursor')
+        .eq('id', connectedAccountId)
+        .single()
+        .throwOnError();
+      expect(account!.sync_cursor).toBe('700');
+    });
+
     it('treats LIKE wildcards in the notified address literally', async () => {
       const { connectedAccountId } = await makeConnectedAccount();
 
@@ -396,6 +421,32 @@ describe('google webhook', () => {
       expect(account!.watch_expires_at).not.toBeNull();
     });
 
+    it('keeps an existing sync cursor when renewing, so mail since then is still fetched', async () => {
+      const { connectedAccountId } = await makeConnectedAccount();
+      await supabase
+        .from('connected_accounts')
+        .update({ sync_cursor: '100' })
+        .eq('id', connectedAccountId)
+        .throwOnError();
+      const watchPrototype = Object.getPrototypeOf(
+        google.gmail({ version: 'v1', auth: new google.auth.OAuth2() }).users,
+      );
+      vi.spyOn(watchPrototype, 'watch').mockResolvedValue({
+        data: { historyId: '555', expiration: String(Date.now() + 1000 * 60 * 60) },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+
+      await registerGmailWatch(connectedAccountId);
+
+      const { data: account } = await supabase
+        .from('connected_accounts')
+        .select('sync_cursor')
+        .eq('id', connectedAccountId)
+        .single()
+        .throwOnError();
+      expect(account!.sync_cursor).toBe('100');
+    });
+
     it('throws a clear error when GOOGLE_PUBSUB_TOPIC is unset', async () => {
       vi.unstubAllEnvs();
       vi.stubEnv('TOKEN_ENCRYPTION_KEY', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
@@ -423,6 +474,14 @@ describe('google webhook', () => {
         .eq('id', freshAccountId)
         .throwOnError();
 
+      // 36h left: a late cron run then an early one could miss it, so renew now.
+      const { connectedAccountId: soonAccountId } = await makeConnectedAccount('soon@example.com');
+      await supabase
+        .from('connected_accounts')
+        .update({ watch_expires_at: new Date(Date.now() + 1000 * 60 * 60 * 36).toISOString() })
+        .eq('id', soonAccountId)
+        .throwOnError();
+
       const watchPrototype = Object.getPrototypeOf(
         google.gmail({ version: 'v1', auth: new google.auth.OAuth2() }).users,
       );
@@ -434,6 +493,7 @@ describe('google webhook', () => {
       const result = await renewGmailWatchesIfNeeded();
 
       expect(result.renewed).toContain(dueAccountId);
+      expect(result.renewed).toContain(soonAccountId);
       expect(result.renewed).not.toContain(freshAccountId);
       // Not toHaveBeenCalledTimes(1): this query is intentionally global
       // (every connected Gmail account whose watch is due, no workspace

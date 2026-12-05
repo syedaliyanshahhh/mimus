@@ -13,10 +13,10 @@ const FORWARD_WINDOW_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 // matching the sync_state migration's "<=3 days" comment.
 const MAX_SUBSCRIPTION_MINUTES = 4230;
 
-// Renew once within this long of expiring -- mirrors google/webhook.ts's
-// RENEW_BUFFER_MS, sized down since Graph subscriptions live <=3 days
-// rather than <=7.
-const RENEW_BUFFER_MS = 12 * 60 * 60 * 1000;
+// Renew once within this long of expiring. Must exceed the daily cron
+// period plus jitter: with ~70.5h subscriptions this renews on every daily
+// run, where 12h let each one lapse ~1.5h before its third-day run.
+const RENEW_BUFFER_MS = 48 * 60 * 60 * 1000;
 
 interface GraphDeltaPage<T> {
   value?: Array<T & { '@removed'?: unknown }>;
