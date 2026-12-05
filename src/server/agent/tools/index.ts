@@ -2,6 +2,7 @@ import { describeError } from '@/src/server/agent/describeError';
 import { createSchedulingProposal } from '@/src/server/agent/tools/createSchedulingProposal';
 import { draftEmail } from '@/src/server/agent/tools/draftEmail';
 import { proposeMeetingTimes } from '@/src/server/agent/tools/proposeMeetingTimes';
+import { searchFinance } from '@/src/server/agent/tools/searchFinance';
 import { searchEvents } from '@/src/server/agent/tools/searchEvents';
 import { searchMessages } from '@/src/server/agent/tools/searchMessages';
 import { semanticSearch } from '@/src/server/agent/tools/semanticSearch';
@@ -21,6 +22,7 @@ const TOOLS = {
   searchMessages,
   searchEvents,
   slackSearch,
+  searchFinance,
   draftEmail,
   proposeMeetingTimes,
   createSchedulingProposal,
