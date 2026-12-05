@@ -70,15 +70,19 @@ export async function seedConnectedAccount(
   email: string,
   {
     provider = 'google',
-    accountType = provider === 'slack' ? 'slack' : 'email',
+    accountType = provider === 'slack'
+      ? 'slack'
+      : provider === 'quickbooks'
+        ? 'accounting'
+        : 'email',
     externalAccountId = email,
     providerTeamId = null,
     providerTeamName = null,
     providerTeamDomain = null,
     scopes = null,
   }: {
-    provider?: 'google' | 'microsoft' | 'slack';
-    accountType?: 'email' | 'calendar' | 'slack';
+    provider?: 'google' | 'microsoft' | 'slack' | 'quickbooks';
+    accountType?: 'email' | 'calendar' | 'slack' | 'accounting';
     scopes?: string[] | null;
     externalAccountId?: string;
     providerTeamId?: string | null;

@@ -68,12 +68,13 @@ describe('syncQuickbooksAccount', () => {
 
     const { data: invoice } = await fx.supabase
       .from('accounting_records')
-      .select('number, counterparty_id, txn_date, due_date, total, balance, currency')
+      .select('name, number, counterparty_id, txn_date, due_date, total, balance, currency')
       .eq('connected_account_id', connectedAccountId)
       .eq('entity', 'Invoice')
       .single()
       .throwOnError();
     expect(invoice).toEqual({
+      name: "Amy's Bird Sanctuary",
       number: '1037',
       counterparty_id: '1',
       txn_date: '2026-10-01',

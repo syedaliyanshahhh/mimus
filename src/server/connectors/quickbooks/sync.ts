@@ -20,8 +20,8 @@ const PAGE_SIZE = 1000; // QBO's query maximum
 
 export type QboRow = Record<string, unknown> & {
   Id: string;
-  CustomerRef?: { value?: string };
-  VendorRef?: { value?: string };
+  CustomerRef?: { value?: string; name?: string };
+  VendorRef?: { value?: string; name?: string };
   CurrencyRef?: { value?: string };
 };
 
@@ -47,7 +47,9 @@ export function toRecord(
     connected_account_id: connectedAccountId,
     entity,
     provider_id: row.Id,
-    name: (row.DisplayName ?? row.Name ?? null) as string | null,
+    // A transaction has no name of its own; it shows its customer's or vendor's.
+    name: (row.DisplayName ?? row.Name ?? row.CustomerRef?.name ?? row.VendorRef?.name ?? null) as
+      string | null,
     number: (row.DocNumber ?? null) as string | null,
     account_type: (row.AccountType ?? null) as string | null,
     counterparty_id: row.CustomerRef?.value ?? row.VendorRef?.value ?? null,
