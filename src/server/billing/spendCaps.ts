@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/src/db/service';
+import { isWorkspaceReadOnly } from '@/src/server/billing/killSwitch';
 import type { ModelTier } from '@/src/server/agent/providers/types';
 import { tierDown } from '@/src/server/agent/router/tiers';
 
@@ -74,5 +75,7 @@ export async function resolveSpendCappedTier(
   tier: ModelTier,
   now: Date = new Date(),
 ): Promise<ModelTier | null> {
+  // A lapsed workspace is read-only, and AI calls are spend we'd never bill.
+  if (await isWorkspaceReadOnly(workspaceId)) return null;
   return capTier(tier, await getMonthlySpend(workspaceId, now));
 }

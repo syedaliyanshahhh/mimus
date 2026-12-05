@@ -1,5 +1,6 @@
 import { getConnector } from '@/src/server/connectors/bootstrap';
 import { CALENDLY_OAUTH_NONCE_COOKIE } from '@/src/server/connectors/cookies';
+import { isWorkspaceReadOnly } from '@/src/server/billing/killSwitch';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -10,6 +11,10 @@ export async function GET() {
   const context = await getCurrentWorkspaceContext();
   if (!context) {
     redirect('/sign-in');
+  }
+  // A lapsed workspace can't add accounts (each one starts a paid import).
+  if (await isWorkspaceReadOnly(context.workspaceId)) {
+    redirect('/settings/connections?error=read_only');
   }
 
   const nonce = randomUUID();
