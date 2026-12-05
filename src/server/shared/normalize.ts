@@ -1,6 +1,8 @@
 import { createServiceClient } from '@/src/db/service';
 import { emitSignal } from '@/src/server/events/emit';
 
+const UNIQUE_VIOLATION = '23505';
+
 // The one place provider payloads become shared rows. Every connector
 // (Google, then Microsoft) maps its own API responses into these shapes
 // and calls these helpers -- normalization happens once, here, never
@@ -138,7 +140,7 @@ export async function upsertMessage(
       existing.from_person_id !== fromPersonId;
     if (changed) await dropChunks('message_id', messageId);
   } else {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('messages')
       .insert({
         workspace_id: workspaceId,
@@ -155,8 +157,13 @@ export async function upsertMessage(
         raw: message.raw ?? {},
       })
       .select('id')
-      .single()
-      .throwOnError();
+      .single();
+    // A concurrent delivery (webhook retry, overlapping backfill) inserted it
+    // first: run again to update that row instead of failing.
+    if (error?.code === UNIQUE_VIOLATION) {
+      return upsertMessage(workspaceId, connectedAccountId, message);
+    }
+    if (error) throw error;
     messageId = data!.id as string;
     await emitSignal(workspaceId, 'message.received', { messageId }, connectedAccountId);
   }
@@ -223,7 +230,7 @@ export async function upsertEvent(
       existing.all_day !== (event.allDay ?? false);
     if (changed) await dropChunks('event_id', eventId);
   } else {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('events')
       .insert({
         workspace_id: workspaceId,
@@ -241,8 +248,11 @@ export async function upsertEvent(
         raw: event.raw ?? {},
       })
       .select('id')
-      .single()
-      .throwOnError();
+      .single();
+    if (error?.code === UNIQUE_VIOLATION) {
+      return upsertEvent(workspaceId, connectedAccountId, event);
+    }
+    if (error) throw error;
     eventId = data!.id as string;
     await emitSignal(workspaceId, 'event.created', { eventId }, connectedAccountId);
   }

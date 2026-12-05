@@ -144,4 +144,41 @@ describe('shared normalize/upsert helpers', () => {
     expect(eventsAfter).toHaveLength(1);
     expect(eventsAfter?.[0].title).toBe('Sync (renamed)');
   });
+  it('concurrent deliveries of the same message make one row, one signal, and no error', async () => {
+    const { workspaceId, connectedAccountId } = await makeFixture();
+    const message = {
+      providerMessageId: `race-${randomUUID()}`,
+      subject: 'Same message twice',
+      bodyText: 'Delivered by a webhook and its retry at once.',
+      direction: 'inbound' as const,
+      sentAt: '2026-10-05T15:00:00Z',
+    };
+
+    const ids = await Promise.all(
+      Array.from({ length: 5 }, () => upsertMessage(workspaceId, connectedAccountId, message)),
+    );
+
+    expect(new Set(ids).size).toBe(1);
+    const { count } = await supabase
+      .from('event_signals')
+      .select('id', { count: 'exact', head: true })
+      .eq('source_connected_account_id', connectedAccountId);
+    expect(count).toBe(1);
+  });
+
+  it('concurrent deliveries of the same event make one row and no error', async () => {
+    const { workspaceId, connectedAccountId } = await makeFixture();
+    const event = {
+      providerEventId: `race-${randomUUID()}`,
+      title: 'Same event twice',
+      startsAt: '2026-10-05T15:00:00Z',
+      endsAt: '2026-10-05T16:00:00Z',
+    };
+
+    const ids = await Promise.all(
+      Array.from({ length: 5 }, () => upsertEvent(workspaceId, connectedAccountId, event)),
+    );
+
+    expect(new Set(ids).size).toBe(1);
+  });
 });
