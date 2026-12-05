@@ -17,3 +17,8 @@ export { getConnector } from '@/src/server/connectors/registry';
 export { isGoogleConfigured } from '@/src/server/connectors/google/oauth';
 export { isSlackConfigured } from '@/src/server/connectors/slack/oauth';
 export { isQuickbooksConfigured } from '@/src/server/connectors/quickbooks/oauth';
+// The QuickBooks webhook route verifies and replies fast, then syncs in after().
+export {
+  parseQuickbooksWebhook,
+  syncQuickbooksRealms,
+} from '@/src/server/connectors/quickbooks/webhook';

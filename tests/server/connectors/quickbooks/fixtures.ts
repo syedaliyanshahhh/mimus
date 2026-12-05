@@ -58,7 +58,7 @@ export function makeFixtureFactory() {
     return { workspaceId: workspace!.id as string, userId };
   }
 
-  async function makeAccount(tokensStoredAt = new Date().toISOString()) {
+  async function makeAccount(tokensStoredAt = new Date().toISOString(), realmId = REALM_ID) {
     const { workspaceId, userId } = await makeWorkspaceUser();
     const { data: account } = await supabase
       .from('connected_accounts')
@@ -67,8 +67,8 @@ export function makeFixtureFactory() {
         owner_user_id: userId,
         provider: 'quickbooks',
         account_type: 'accounting',
-        external_account_id: REALM_ID,
-        provider_team_id: REALM_ID,
+        external_account_id: realmId,
+        provider_team_id: realmId,
       })
       .select('id')
       .single()
