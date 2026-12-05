@@ -12,6 +12,19 @@ export async function createCheckoutSession(params: {
   const supabase = createServiceClient();
   const stripe = createStripeClient();
 
+  // One live subscription per workspace: a second checkout would leave two
+  // subscriptions billing for the same workspace.
+  const { data: existing, error: existingError } = await supabase
+    .from('workspace_subscriptions')
+    .select('status')
+    .eq('workspace_id', params.workspaceId)
+    .in('status', ['active', 'trialing'])
+    .maybeSingle();
+  if (existingError) throw existingError;
+  if (existing) {
+    throw new Error('This workspace already has an active subscription');
+  }
+
   const { data: company } = await supabase
     .from('companies')
     .select('stripe_customer_id, name')
@@ -20,7 +33,11 @@ export async function createCheckoutSession(params: {
 
   let customerId = company?.stripe_customer_id;
   if (!customerId) {
-    const customer = await stripe.customers.create({ name: company?.name ?? undefined });
+    // A double-click must not create two Stripe customers for one company.
+    const customer = await stripe.customers.create(
+      { name: company?.name ?? undefined },
+      { idempotencyKey: `customer:company:${params.companyId}` },
+    );
     customerId = customer.id;
     await supabase
       .from('companies')
