@@ -1,3 +1,4 @@
+import { getReceivables } from '@/src/server/finance/receivables';
 import { showsDemoData } from '@/src/server/workspaces/demoData';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getDealsForDepartment, getDepartmentBySlug, type DepartmentSlug } from '@/src/mock';
@@ -6,6 +7,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { EmptyStateCard } from '../../empty-state-card';
 import { DepartmentPills } from './department-pills';
+import { FinanceView } from './finance-view';
 import { InsightRail } from './insight-rail';
 import { KanbanBoard } from './kanban-board';
 import { MetricTiles } from './metric-tiles';
@@ -38,6 +40,20 @@ async function CanopyDepartmentContent({
   const context = await getCurrentWorkspaceContext();
   if (!context) {
     redirect(`/sign-in?next=/canopy/${slug}`);
+  }
+
+  // Real books beat sample data once the user can see a QuickBooks connection.
+  const receivables =
+    department.slug === 'finance'
+      ? await getReceivables(context.supabase, context.workspaceId)
+      : null;
+  if (receivables) {
+    return (
+      <div className="flex flex-col gap-8">
+        <DepartmentPills activeSlug={department.slug} />
+        <FinanceView receivables={receivables} />
+      </div>
+    );
   }
 
   if (!(await showsDemoData(context.workspaceId))) {
