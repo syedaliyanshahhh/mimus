@@ -38,12 +38,18 @@ export async function verifyPubSubAuth(authorizationHeader: string | null): Prom
     throw new Error('GOOGLE_PUBSUB_AUDIENCE is not configured');
   }
 
+  // Required, not optional: any Google account can mint an ID token for our
+  // audience, so only the issuing service account proves it's our Pub/Sub.
+  const expectedServiceAccount = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL;
+  if (!expectedServiceAccount) {
+    throw new Error('GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL is not configured');
+  }
+
   const token = authorizationHeader.slice('Bearer '.length);
   const ticket = await oidcClient.verifyIdToken({ idToken: token, audience });
   const payload = ticket.getPayload();
 
-  const expectedServiceAccount = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL;
-  if (expectedServiceAccount && payload?.email !== expectedServiceAccount) {
+  if (payload?.email_verified !== true || payload.email !== expectedServiceAccount) {
     throw new Error('Pub/Sub push token was not issued to the expected service account');
   }
 }
@@ -141,7 +147,8 @@ export async function handleGmailPushNotification(
     .eq('provider', 'google')
     .eq('account_type', 'email')
     .eq('status', 'connected')
-    .ilike('external_account_id', notification.emailAddress);
+    // Case-insensitive but exact: escape LIKE wildcards (PostgREST also reads * as %).
+    .ilike('external_account_id', notification.emailAddress.replace(/[\\%_*]/g, '\\$&'));
   if (error) throw error;
 
   for (const account of accounts ?? []) {
