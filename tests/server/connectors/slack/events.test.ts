@@ -196,6 +196,89 @@ describe('handleSlackEvent', () => {
     void workspaceId;
   });
 
+  describe('edits and deletions', () => {
+    const original = {
+      type: 'message',
+      channel: 'C111',
+      channel_type: 'channel',
+      user: 'U_SENDER',
+      text: 'the secret code is 1234',
+      ts: '1700000000.000200',
+    };
+
+    async function storedTexts(connectedAccountId: string) {
+      const { data } = await supabase
+        .from('messages')
+        .select('provider_message_id, body_text')
+        .eq('connected_account_id', connectedAccountId)
+        .throwOnError();
+      return data!;
+    }
+
+    async function setup() {
+      const { connectedAccountId } = await makeWorkspaceWithAccount('U_MEMBER', ACME);
+      await installApp(ACME);
+      vi.spyOn(WebClient.prototype, 'apiCall').mockImplementation(async (method) => {
+        if (method === 'conversations.members') return { ok: true, members: ['U_MEMBER'] } as never;
+        throw new Error(`unexpected apiCall: ${method}`);
+      });
+      await handleSlackEvent(
+        makeRequest('test-signing-secret', {
+          type: 'event_callback',
+          team_id: ACME,
+          event: original,
+        }),
+      );
+      return connectedAccountId;
+    }
+
+    it('an edit updates the original message instead of adding a blank one', async () => {
+      const connectedAccountId = await setup();
+
+      await handleSlackEvent(
+        makeRequest('test-signing-secret', {
+          type: 'event_callback',
+          team_id: ACME,
+          event: {
+            type: 'message',
+            subtype: 'message_changed',
+            channel: 'C111',
+            channel_type: 'channel',
+            ts: '1700000050.000300',
+            message: { ...original, type: 'message', text: 'the code is redacted' },
+            previous_message: original,
+          },
+        }),
+      );
+
+      expect(await storedTexts(connectedAccountId)).toEqual([
+        { provider_message_id: 'C111:1700000000.000200', body_text: 'the code is redacted' },
+      ]);
+    });
+
+    it('a deletion removes the stored message', async () => {
+      const connectedAccountId = await setup();
+
+      await handleSlackEvent(
+        makeRequest('test-signing-secret', {
+          type: 'event_callback',
+          team_id: ACME,
+          event: {
+            type: 'message',
+            subtype: 'message_deleted',
+            channel: 'C111',
+            channel_type: 'channel',
+            ts: '1700000060.000400',
+            deleted_ts: original.ts,
+            previous_message: original,
+          },
+        }),
+      );
+
+      expect(await storedTexts(connectedAccountId)).toEqual([]);
+    });
+  });
+
   it('ignores DM and group-DM channel types entirely, without calling the bot client', async () => {
     await makeWorkspaceWithAccount('U_MEMBER', 'T123');
     const apiCallSpy = vi.spyOn(WebClient.prototype, 'apiCall');

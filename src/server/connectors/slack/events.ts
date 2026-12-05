@@ -19,6 +19,9 @@ interface SlackEventPayload extends MessageElement {
   type?: string;
   channel?: string;
   channel_type?: string;
+  // message_changed carries the edited message; message_deleted the ts it removed.
+  message?: MessageElement;
+  deleted_ts?: string;
 }
 
 interface SlackEventBody {
@@ -65,6 +68,25 @@ async function ingestChannelEvent(teamId: string, event: SlackEventPayload): Pro
   if (error) throw error;
   if (!accounts?.length) return;
 
+  // A deletion needs no membership check: remove it wherever we stored it.
+  if (event.subtype === 'message_deleted') {
+    if (!event.deleted_ts) return;
+    await supabase
+      .from('messages')
+      .delete()
+      .in(
+        'connected_account_id',
+        accounts.map((account) => account.id),
+      )
+      .eq('provider_message_id', `${event.channel}:${event.deleted_ts}`)
+      .throwOnError();
+    return;
+  }
+  // An edit arrives as a wrapper whose own ts is new; the edited message
+  // keeps the original ts, so upserting it updates the stored row.
+  const message = event.subtype === 'message_changed' ? event.message : event;
+  if (!message?.ts) return;
+
   // A team whose install predates per-team bot tokens (or whose last
   // member just disconnected) has no stored token. Skip rather than throw:
   // a 5xx makes Slack retry an event that can never succeed.
@@ -78,7 +100,7 @@ async function ingestChannelEvent(teamId: string, event: SlackEventPayload): Pro
     }
     throw err;
   }
-  const normalized = normalizeSlackMessage(event.channel, event);
+  const normalized = normalizeSlackMessage(event.channel, message);
 
   for (const account of accounts) {
     if (!members.has(account.external_account_id as string)) continue;
