@@ -2,9 +2,9 @@ import { createServiceClient } from '@/src/db/service';
 
 // Thin wrappers around the SQL functions that are the actual source of
 // truth -- every decision here is one RPC call, so the TS and SQL layers
-// can never diverge. Internal only: the underlying functions are revoked
-// from anon/authenticated, so only server-side code (via the service
-// client) can call them.
+// can never diverge. Call them through the service client. The helpers stay
+// executable by anon/authenticated because RLS policies call them as the
+// querying role; each one only answers about the ids it is given.
 
 export async function getWorkspaceRole(
   userId: string,
