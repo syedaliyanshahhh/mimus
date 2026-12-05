@@ -29,6 +29,7 @@ describe('google webhook', () => {
     vi.stubEnv('GOOGLE_OAUTH_REDIRECT_URI', 'http://localhost:3000/api/connectors/google/callback');
     vi.stubEnv('GOOGLE_PUBSUB_AUDIENCE', 'https://app.example.com/api/webhooks/google/pubsub');
     vi.stubEnv('GOOGLE_PUBSUB_TOPIC', 'projects/test-project/topics/gmail-push');
+    vi.stubEnv('GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL', 'push@project.iam.gserviceaccount.com');
   });
 
   afterEach(async () => {
@@ -114,10 +115,40 @@ describe('google webhook', () => {
       );
     });
 
+    it('rejects every token when the expected service account is not configured', async () => {
+      // Any Google account can mint an ID token for our audience, so the
+      // audience check alone proves nothing.
+      vi.stubEnv('GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL', '');
+      vi.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
+        getPayload: () => ({ email: 'attacker@gmail.com', email_verified: true }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      await expect(verifyPubSubAuth('Bearer good-token')).rejects.toThrow(
+        /GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL is not configured/,
+      );
+    });
+
+    it('rejects a token whose email is not verified', async () => {
+      vi.stubEnv('GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL', 'expected@project.iam.gserviceaccount.com');
+      vi.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
+        getPayload: () => ({
+          email: 'expected@project.iam.gserviceaccount.com',
+          email_verified: false,
+        }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      await expect(verifyPubSubAuth('Bearer good-token')).rejects.toThrow(
+        /not issued to the expected service account/i,
+      );
+    });
+
     it('accepts a valid token from the expected service account', async () => {
       vi.stubEnv('GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL', 'expected@project.iam.gserviceaccount.com');
       vi.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
-        getPayload: () => ({ email: 'expected@project.iam.gserviceaccount.com' }),
+        getPayload: () => ({
+          email: 'expected@project.iam.gserviceaccount.com',
+          email_verified: true,
+        }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
       await expect(verifyPubSubAuth('Bearer good-token')).resolves.toBeUndefined();
@@ -269,6 +300,34 @@ describe('google webhook', () => {
       expect(account!.sync_cursor).toBe('150');
     });
 
+    it('treats LIKE wildcards in the notified address literally', async () => {
+      const { connectedAccountId } = await makeConnectedAccount();
+
+      await handleGmailPushNotification({ emailAddress: '%', historyId: '999' });
+
+      const { data: account } = await supabase
+        .from('connected_accounts')
+        .select('sync_cursor')
+        .eq('id', connectedAccountId)
+        .single()
+        .throwOnError();
+      expect(account!.sync_cursor).toBeNull();
+    });
+
+    it('still matches the address case-insensitively', async () => {
+      const { connectedAccountId } = await makeConnectedAccount();
+
+      await handleGmailPushNotification({ emailAddress: FOUNDER.toUpperCase(), historyId: '160' });
+
+      const { data: account } = await supabase
+        .from('connected_accounts')
+        .select('sync_cursor')
+        .eq('id', connectedAccountId)
+        .single()
+        .throwOnError();
+      expect(account!.sync_cursor).toBe('160');
+    });
+
     it('is a no-op when no connected account matches the notified email address', async () => {
       await expect(
         handleGmailPushNotification({ emailAddress: 'nobody@example.com', historyId: '1' }),
@@ -280,7 +339,7 @@ describe('google webhook', () => {
     it('verifies auth, decodes the envelope, and syncs in one call', async () => {
       const { connectedAccountId } = await makeConnectedAccount();
       vi.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
-        getPayload: () => ({ email: 'push@project.iam.gserviceaccount.com' }),
+        getPayload: () => ({ email: 'push@project.iam.gserviceaccount.com', email_verified: true }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
 
