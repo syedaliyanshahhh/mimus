@@ -33,6 +33,13 @@ export type WorkspaceContext = {
   memberships: WorkspaceMembership[];
 };
 
+// Universe (one card per company) is for people who own two or more
+// workspaces. The nav and the page both use this, so they can't disagree.
+export function ownedWorkspaces(memberships: WorkspaceMembership[]): WorkspaceMembership[] {
+  const owned = memberships.filter((m) => m.role === 'owner');
+  return owned.length >= 2 ? owned : [];
+}
+
 // Memoized per request: the (app) layout's nav and read-only banner and the
 // page itself all need this, and without cache() each one re-ran the auth
 // check and both queries.

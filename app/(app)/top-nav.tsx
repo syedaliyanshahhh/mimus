@@ -5,7 +5,10 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { AvatarMenu } from './avatar-menu';
 import { AskBar } from './ask-bar';
 import { ViewToggle } from './view-toggle';
-import type { WorkspaceMembership } from '@/src/server/workspaces/getCurrentWorkspaceContext';
+import {
+  ownedWorkspaces,
+  type WorkspaceMembership,
+} from '@/src/server/workspaces/getCurrentWorkspaceContext';
 
 function Logo() {
   return (
@@ -31,7 +34,7 @@ export function TopNav({
     <div className="flex items-center justify-between gap-4">
       <Logo />
       <Suspense fallback={<div className="h-9 w-48 rounded-pill bg-paper" />}>
-        <ViewToggle />
+        <ViewToggle showUniverse={!!identity && ownedWorkspaces(identity.memberships).length > 0} />
       </Suspense>
       <div className="flex items-center gap-3">
         <Suspense fallback={<div className="hidden h-8 w-72 rounded-pill bg-paper sm:block" />}>
