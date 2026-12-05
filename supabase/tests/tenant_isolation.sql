@@ -129,6 +129,16 @@ insert into ai_day_summaries (workspace_id, user_id, day, summary) values
   ('b3000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001',
    current_date, 'B secret day');
 
+insert into accounting_records (workspace_id, connected_account_id, entity, provider_id, number, balance) values
+  ('b3000000-0000-0000-0000-000000000001', 'b5000000-0000-0000-0000-000000000003', 'Invoice', 'b-inv-1', 'B-1042', 999);
+
+insert into accounting_report_snapshots (workspace_id, connected_account_id, report_name, period_start, period_end, payload) values
+  ('b3000000-0000-0000-0000-000000000001', 'b5000000-0000-0000-0000-000000000003', 'ProfitAndLoss',
+   current_date, current_date, '{"secret": "B revenue"}');
+
+insert into accounting_cash_daily (workspace_id, connected_account_id, day, cash) values
+  ('b3000000-0000-0000-0000-000000000001', 'b5000000-0000-0000-0000-000000000003', current_date, 999);
+
 -- ---------------------------------------------------------------------------
 -- Helpers. Both run as the caller (security invoker), so under
 -- `set local role authenticated` they see exactly what that user's RLS
