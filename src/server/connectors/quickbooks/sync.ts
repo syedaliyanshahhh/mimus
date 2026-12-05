@@ -3,8 +3,8 @@ import { qboGet } from '@/src/server/connectors/quickbooks/client';
 
 // Everything quickbookplan.md's later steps read. Transactions are loaded
 // for the last 24 months only; lists (accounts, customers, ...) in full.
-const LISTS = ['Account', 'Customer', 'Vendor', 'Class', 'Department'];
-const TRANSACTIONS = [
+export const LISTS = ['Account', 'Customer', 'Vendor', 'Class', 'Department'];
+export const TRANSACTIONS = [
   'Invoice',
   'Payment',
   'Bill',
@@ -18,7 +18,7 @@ const TRANSACTIONS = [
 const TRANSACTION_MONTHS = 24;
 const PAGE_SIZE = 1000; // QBO's query maximum
 
-type QboRow = Record<string, unknown> & {
+export type QboRow = Record<string, unknown> & {
   Id: string;
   CustomerRef?: { value?: string };
   VendorRef?: { value?: string };
@@ -36,7 +36,12 @@ function monthsBefore(date: Date, months: number): Date {
   return d;
 }
 
-function toRecord(workspaceId: string, connectedAccountId: string, entity: string, row: QboRow) {
+export function toRecord(
+  workspaceId: string,
+  connectedAccountId: string,
+  entity: string,
+  row: QboRow,
+) {
   return {
     workspace_id: workspaceId,
     connected_account_id: connectedAccountId,
@@ -86,7 +91,7 @@ async function importEntity(
 }
 
 // One snapshot per report and period; a re-run the same day replaces it.
-async function refreshReports(
+export async function refreshReports(
   connectedAccountId: string,
   workspaceId: string,
   now: Date,
@@ -138,7 +143,7 @@ async function refreshReports(
 
 // Today's cash: the sum of Bank account balances just imported. QBO keeps
 // no history of this, so the daily sync builds the Sky sparkline's series.
-async function recordCash(connectedAccountId: string, workspaceId: string, now: Date) {
+export async function recordCash(connectedAccountId: string, workspaceId: string, now: Date) {
   const supabase = createServiceClient();
   const { data: banks } = await supabase
     .from('accounting_records')

@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/src/db/service';
-import { pollDueCalendlyAccounts } from '@/src/server/connectors/pollCalendly';
+import { pollDueAccounts } from '@/src/server/connectors/pollDueAccounts';
 import { getConnector, registerConnector } from '@/src/server/connectors/registry';
 import type { Connector } from '@/src/server/connectors/types';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ const NOW = new Date('2001-06-01T00:00:00Z');
 const LONG_AGO = '2001-01-01T00:00:00Z';
 const JUST_NOW = '2001-05-31T23:58:00Z';
 
-describe('pollDueCalendlyAccounts', () => {
+describe('pollDueAccounts', () => {
   const supabase = createServiceClient();
   const createdUserIds: string[] = [];
   const poll = vi.fn<(id: string) => Promise<void>>(async () => {});
@@ -102,7 +102,7 @@ describe('pollDueCalendlyAccounts', () => {
   it('re-syncs a Calendly account without a webhook that is due', async () => {
     const [due] = await makeAccounts([{ lastSyncedAt: LONG_AGO }]);
 
-    const result = await pollDueCalendlyAccounts({ now: NOW });
+    const result = await pollDueAccounts('calendly', { now: NOW });
 
     expect(result).toEqual({ polled: [due], failed: [] });
     expect(poll).toHaveBeenCalledWith(due);
@@ -118,7 +118,7 @@ describe('pollDueCalendlyAccounts', () => {
       { lastSyncedAt: LONG_AGO, provider: 'google' },
     ]);
 
-    const result = await pollDueCalendlyAccounts({ now: NOW });
+    const result = await pollDueAccounts('calendly', { now: NOW });
 
     expect(result).toEqual({ polled: [], failed: [] });
     expect(poll).not.toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe('pollDueCalendlyAccounts', () => {
       { lastSyncedAt: '2001-02-01T00:00:00Z' },
     ]);
 
-    const result = await pollDueCalendlyAccounts({ now: NOW, limit: 2 });
+    const result = await pollDueAccounts('calendly', { now: NOW, limit: 2 });
 
     expect(result.polled).toEqual([oldest, middle]);
     expect(result.polled).not.toContain(newer);
@@ -147,7 +147,7 @@ describe('pollDueCalendlyAccounts', () => {
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const result = await pollDueCalendlyAccounts({ now: NOW });
+    const result = await pollDueAccounts('calendly', { now: NOW });
 
     expect(result).toEqual({ polled: [working], failed: [failing] });
   });
@@ -161,9 +161,27 @@ describe('pollDueCalendlyAccounts', () => {
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await pollDueCalendlyAccounts({ now: NOW, limit: 1 });
-    const second = await pollDueCalendlyAccounts({ now: NOW, limit: 1 });
+    await pollDueAccounts('calendly', { now: NOW, limit: 1 });
+    const second = await pollDueAccounts('calendly', { now: NOW, limit: 1 });
 
     expect(second.polled).toEqual([waiting]);
+  });
+  it('polls only the provider it is asked for', async () => {
+    const [calendlyAccount] = await makeAccounts([{ lastSyncedAt: '2001-01-01T00:00:00Z' }]);
+    const qboPoll = vi.fn<(id: string) => Promise<void>>(async () => {});
+    let realQuickbooks: Connector | undefined;
+    try {
+      realQuickbooks = getConnector('quickbooks');
+    } catch {
+      realQuickbooks = undefined;
+    }
+    registerConnector({ ...getConnector('calendly'), provider: 'quickbooks', poll: qboPoll });
+    try {
+      const result = await pollDueAccounts('quickbooks', { now: NOW, limit: 50 });
+      expect(result.polled).not.toContain(calendlyAccount);
+      expect(poll).not.toHaveBeenCalled();
+    } finally {
+      if (realQuickbooks) registerConnector(realQuickbooks);
+    }
   });
 });
