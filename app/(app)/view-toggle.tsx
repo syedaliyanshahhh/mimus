@@ -11,12 +11,15 @@ const SEGMENTS = [
   { href: '/ask', label: 'Ask' },
 ];
 
-export function ViewToggle() {
+export function ViewToggle({ showUniverse = false }: { showUniverse?: boolean }) {
   const pathname = usePathname() ?? '';
+  const segments = showUniverse
+    ? [{ href: '/universe', label: 'Universe' }, ...SEGMENTS]
+    : SEGMENTS;
 
   return (
     <nav className="inline-flex items-center gap-1 rounded-pill bg-paper p-1">
-      {SEGMENTS.map((segment) => {
+      {segments.map((segment) => {
         const active = pathname.startsWith(segment.href);
         return (
           <Link
