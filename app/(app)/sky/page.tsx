@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { EmptyStateCard } from '../empty-state-card';
+import { ActivityRow } from './activity-row';
 import { AiSummaryCard, AiSummaryCardSkeleton } from './ai-summary-card';
 import { DepartmentRow } from './department-row';
 import { KpiTile } from './kpi-tile';
@@ -58,6 +59,9 @@ async function SkyContent() {
         {summaryCard}
         <Suspense fallback={null}>
           <MoneyRow context={context} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ActivityRow context={context} />
         </Suspense>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
           <EmptyStateCard
