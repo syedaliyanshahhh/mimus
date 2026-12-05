@@ -92,4 +92,61 @@ describe('handleStripeWebhookEvent', () => {
       }),
     ).resolves.toBeUndefined();
   });
+  describe('several subscriptions and out-of-order delivery', () => {
+    async function send(
+      workspaceId: string,
+      type: string,
+      id: string,
+      status: string | undefined,
+      created: number,
+    ) {
+      await handleStripeWebhookEvent({
+        type,
+        created,
+        data: { object: { id, status, metadata: { workspace_id: workspaceId } } },
+      });
+    }
+
+    async function stored(workspaceId: string) {
+      const { data } = await supabase
+        .from('workspace_subscriptions')
+        .select('status, stripe_subscription_item_id')
+        .eq('workspace_id', workspaceId)
+        .single()
+        .throwOnError();
+      return data!;
+    }
+
+    it('cancelling an old subscription keeps the newer active one', async () => {
+      const workspaceId = await makeWorkspace();
+      await send(workspaceId, 'customer.subscription.created', 'sub_old', 'active', 100);
+      await send(workspaceId, 'customer.subscription.created', 'sub_new', 'active', 200);
+      await send(workspaceId, 'customer.subscription.deleted', 'sub_old', 'canceled', 300);
+
+      expect(await stored(workspaceId)).toEqual({
+        status: 'active',
+        stripe_subscription_item_id: 'sub_new',
+      });
+    });
+
+    it('a late "active" update arriving after the cancellation is ignored', async () => {
+      const workspaceId = await makeWorkspace();
+      await send(workspaceId, 'customer.subscription.created', 'sub_a', 'active', 100);
+      await send(workspaceId, 'customer.subscription.deleted', 'sub_a', 'canceled', 300);
+      await send(workspaceId, 'customer.subscription.updated', 'sub_a', 'active', 200);
+
+      expect((await stored(workspaceId)).status).toBe('canceled');
+    });
+
+    it('an untracked subscription going past due does not override the live one', async () => {
+      const workspaceId = await makeWorkspace();
+      await send(workspaceId, 'customer.subscription.created', 'sub_live', 'active', 100);
+      await send(workspaceId, 'customer.subscription.updated', 'sub_stray', 'past_due', 200);
+
+      expect(await stored(workspaceId)).toEqual({
+        status: 'active',
+        stripe_subscription_item_id: 'sub_live',
+      });
+    });
+  });
 });
