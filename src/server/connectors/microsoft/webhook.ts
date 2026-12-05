@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/src/db/service';
+import { markNeedsReauthIfRevoked } from '@/src/server/connectors/authErrors';
 import { normalizeCalendarEvent } from '@/src/server/connectors/microsoft/calendar';
 import { getAuthorizedGraphClient } from '@/src/server/connectors/microsoft/client';
 import { normalizeGraphMessage } from '@/src/server/connectors/microsoft/mail';
@@ -303,6 +304,7 @@ export async function renewGraphSubscriptionsIfNeeded(): Promise<{
       await renewOrRegisterGraphSubscription(connectedAccountId);
       renewed.push(connectedAccountId);
     } catch (err) {
+      await markNeedsReauthIfRevoked(err, connectedAccountId);
       failed.push({ connectedAccountId, error: err instanceof Error ? err.message : String(err) });
     }
   }
