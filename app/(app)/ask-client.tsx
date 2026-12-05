@@ -5,13 +5,9 @@ import Link from 'next/link';
 // The browser side of POST /api/agent/ask, shared by the top-nav Ask bar
 // and the /ask page.
 
-export interface Source {
-  kind: 'message' | 'event';
-  id: string;
-  title: string;
-  timestamp: string | null;
-  provider: string;
-}
+// Type-only, so nothing server-side reaches the browser bundle.
+import type { Source } from '@/src/server/agent/tools/types';
+export type { Source };
 
 export interface AskAnswer {
   answer: string;
@@ -97,7 +93,11 @@ export function SourceList({
         {sources.map((source) => (
           <li key={`${source.kind}:${source.id}`}>
             <Link
-              href={`/sources/${source.kind}/${source.id}`}
+              href={
+                source.kind === 'accounting'
+                  ? `/ground/invoice/${source.id}`
+                  : `/sources/${source.kind}/${source.id}`
+              }
               onClick={onNavigate}
               className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm hover:bg-paper"
             >

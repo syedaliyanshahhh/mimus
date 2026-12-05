@@ -15,7 +15,8 @@ export interface ToolContext {
 
 // A tappable citation the answer UI links back to.
 export interface Source {
-  kind: 'message' | 'event';
+  // accounting: a QuickBooks invoice, cited to its Ground page.
+  kind: 'message' | 'event' | 'accounting';
   id: string;
   title: string;
   timestamp: string | null;
