@@ -9,6 +9,7 @@ import { EmptyStateCard } from '../empty-state-card';
 import { AiSummaryCard, AiSummaryCardSkeleton } from './ai-summary-card';
 import { DepartmentRow } from './department-row';
 import { KpiTile } from './kpi-tile';
+import { MoneyRow } from './money-row';
 import { NeedsYouCard } from './needs-you-card';
 import { TodayCard, TodayCardSkeleton } from './today-card';
 
@@ -55,6 +56,9 @@ async function SkyContent() {
           <p className="mt-1 text-sm text-ink-muted">Sky view · {today}</p>
         </div>
         {summaryCard}
+        <Suspense fallback={null}>
+          <MoneyRow context={context} />
+        </Suspense>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
           <EmptyStateCard
             title="Connect your email to see what needs you"
@@ -87,7 +91,7 @@ async function SkyContent() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
-        <NeedsYouCard />
+        <NeedsYouCard items={NEEDS_YOU_ITEMS} />
         {todayCard}
       </div>
 
