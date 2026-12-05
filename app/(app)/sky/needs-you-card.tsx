@@ -1,17 +1,23 @@
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { SwoopPill } from '@/components/ui/swoop-pill';
-import { NEEDS_YOU_ITEMS } from '@/src/mock';
+import type { NeedsYouItem } from '@/src/mock';
 
-export function NeedsYouCard() {
+export function NeedsYouCard({
+  items,
+  note = 'Found by Mimus overnight',
+}: {
+  items: NeedsYouItem[];
+  note?: string;
+}) {
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink">Needs you</h2>
-        <p className="text-xs text-ink-faint">Found by Mimus overnight</p>
+        <p className="text-xs text-ink-faint">{note}</p>
       </div>
       <ul className="flex flex-col divide-y divide-line-muted">
-        {NEEDS_YOU_ITEMS.map((item, index) => (
+        {items.map((item, index) => (
           <li
             key={index}
             className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
