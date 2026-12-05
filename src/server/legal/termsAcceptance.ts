@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // /accept-terms. Bump it (to the new effective date) when either document
 // changes materially: everyone is asked to accept again on their next
 // visit, which is the in-app change notice the Terms promise.
-export const CURRENT_TERMS_VERSION = '2026-10-22';
+export const CURRENT_TERMS_VERSION = '2026-12-06';
 
 // The minimum age the Terms and Privacy Policy set.
 export const MINIMUM_AGE = 18;
