@@ -1,14 +1,20 @@
 import Link from 'next/link';
 import { SwoopPill } from '@/components/ui/swoop-pill';
-import { DEPARTMENTS, getDepartmentBySlug } from '@/src/mock';
+import type { Department } from '@/src/mock';
 
-export function DepartmentPills({ activeSlug }: { activeSlug: string }) {
-  const activeDepartment = getDepartmentBySlug(activeSlug);
+export function DepartmentPills({
+  departments,
+  activeSlug,
+}: {
+  departments: Department[];
+  activeSlug: string;
+}) {
+  const activeDepartment = departments.find((d) => d.slug === activeSlug);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        {DEPARTMENTS.map((department) => {
+        {departments.map((department) => {
           const active = department.slug === activeSlug;
           return (
             <Link

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { SourceList, streamAsk, type Source } from './ask-client';
 import { AnswerMarkdown } from './answer-markdown';
+import { DEPARTMENTS, type Department } from '@/src/mock';
 import { searchPlaceholderFor } from './view-toggle';
 
 type State =
@@ -17,7 +18,7 @@ type State =
 // Each question goes into a thread: the first one starts it, and follow-ups
 // asked while the answer is open continue it. Closing the answer ends it,
 // so the next question starts fresh. "Continue in Ask" opens it on /ask.
-export function AskBar() {
+export function AskBar({ departments = DEPARTMENTS }: { departments?: Department[] }) {
   const pathname = usePathname() ?? '';
   const [question, setQuestion] = useState('');
   const [state, setState] = useState<State>({ phase: 'idle' });
@@ -70,7 +71,7 @@ export function AskBar() {
           aria-label="Ask Mimus"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder={threadId ? 'Ask a follow-up' : searchPlaceholderFor(pathname)}
+          placeholder={threadId ? 'Ask a follow-up' : searchPlaceholderFor(pathname, departments)}
           maxLength={2000}
           className="w-full rounded-pill border border-line-muted bg-paper py-1.5 pr-3 pl-9 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none"
         />

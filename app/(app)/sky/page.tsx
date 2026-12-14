@@ -1,3 +1,4 @@
+import { getDepartments } from '@/src/server/workspaces/departments';
 import { showsDemoData } from '@/src/server/workspaces/demoData';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getFirstName } from '@/src/lib/get-display-name';
@@ -99,7 +100,7 @@ async function SkyContent() {
         {todayCard}
       </div>
 
-      <DepartmentRow />
+      <DepartmentRow departments={await getDepartments(context.supabase, context.workspaceId)} />
     </div>
   );
 }

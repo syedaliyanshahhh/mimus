@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { DEPARTMENTS } from '@/src/mock';
+import type { Department } from '@/src/mock';
 
-export function DepartmentRow() {
+export function DepartmentRow({ departments }: { departments: Department[] }) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -9,7 +9,7 @@ export function DepartmentRow() {
         <p className="text-xs text-ink-faint">Perch on any one to see it end to end</p>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {DEPARTMENTS.map((department) => (
+        {departments.map((department) => (
           <Link
             key={department.slug}
             href={`/canopy/${department.slug}`}
