@@ -5,6 +5,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { AvatarMenu } from './avatar-menu';
 import { AskBar } from './ask-bar';
 import { ViewToggle } from './view-toggle';
+import type { Department } from '@/src/mock';
 import {
   ownedWorkspaces,
   type WorkspaceMembership,
@@ -21,6 +22,7 @@ function Logo() {
 export function TopNav({
   identity,
   pendingApprovals = 0,
+  departments,
 }: {
   identity: {
     initials: string;
@@ -29,6 +31,7 @@ export function TopNav({
     memberships: WorkspaceMembership[];
   } | null;
   pendingApprovals?: number;
+  departments?: Department[];
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -38,7 +41,7 @@ export function TopNav({
       </Suspense>
       <div className="flex items-center gap-3">
         <Suspense fallback={<div className="hidden h-8 w-72 rounded-pill bg-paper sm:block" />}>
-          <AskBar />
+          <AskBar departments={departments} />
         </Suspense>
         {pendingApprovals > 0 && (
           <Link

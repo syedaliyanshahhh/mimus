@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/billing', label: 'Billing' },
   { href: '/feature-switches', label: 'Feature switches' },
   { href: '/audit-log', label: 'Audit log' },
+  { href: '/settings/workspace', label: 'Workspace' },
   { href: '/settings/account', label: 'Account' },
 ];
 
