@@ -58,3 +58,52 @@ test('Canopy Finance shows receivables from QuickBooks and swoops to the invoice
   await page.goto(`/ground/invoice/${crypto.randomUUID()}`);
   await expect(page.getByText(/not found|404/i).first()).toBeVisible();
 });
+
+test('a connected Stripe account shows MRR on Sky and its payments on Canopy Finance', async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const email = `e2e-stripe-${stamp}@example.com`;
+  await signInViaMagicLink(page, email);
+
+  const stripe = await seedConnectedAccount(email, {
+    provider: 'stripe',
+    externalAccountId: `acct_${stamp}`,
+    providerTeamName: 'Acme Payments',
+  });
+  const { workspaceId } = await workspaceOf(email);
+  const record = (entity: string, id: string, fields: object) => ({
+    workspace_id: workspaceId,
+    connected_account_id: stripe,
+    entity,
+    provider_id: id,
+    currency: 'usd',
+    ...fields,
+  });
+  await createServiceClient()
+    .from('accounting_records')
+    .insert([
+      record('StripeCustomer', `cus_${stamp}`, {
+        name: `Ada ${stamp}`,
+        txn_date: isoDaysAgo(3),
+        raw: {},
+      }),
+      record('StripeSubscription', `sub_${stamp}`, { total: 1234, raw: { status: 'active' } }),
+      record('StripeCharge', `ch_${stamp}`, {
+        total: 99,
+        txn_date: isoDaysAgo(0),
+        counterparty_id: `cus_${stamp}`,
+        raw: { status: 'succeeded' },
+      }),
+    ])
+    .throwOnError();
+
+  await page.goto('/sky');
+  await expect(page.getByText('MRR', { exact: true })).toBeVisible();
+  await expect(page.getByText('$1,234').first()).toBeVisible();
+
+  await page.goto('/canopy/finance');
+  const section = page.getByRole('region', { name: 'Stripe' });
+  await expect(section.getByText('Active subscriptions')).toBeVisible();
+  await expect(section.getByRole('row').filter({ hasText: `Ada ${stamp}` })).toContainText('$99');
+});

@@ -253,3 +253,20 @@ test('a Member is only offered Private for their own account', async ({ page }) 
   await expect(select.locator('option[value="team"]')).toBeDisabled();
   await expect(select.locator('option[value="company"]')).toBeDisabled();
 });
+
+test('Connect Stripe explains when the Stripe App is not set up on this deployment', async ({
+  page,
+}) => {
+  test.skip(
+    Boolean(process.env.STRIPE_APP_CLIENT_ID),
+    'The Stripe App is configured here, so the link goes to Stripe instead',
+  );
+  await signInViaMagicLink(page, `e2e-connections-stripe-${Date.now()}@example.com`);
+  await page.goto('/settings/connections');
+
+  await page.getByRole('link', { name: 'Connect Stripe' }).click();
+  await page.waitForURL(/error=stripe_not_configured/);
+  await expect(
+    page.getByText("Stripe connection isn't set up on this deployment yet."),
+  ).toBeVisible();
+});

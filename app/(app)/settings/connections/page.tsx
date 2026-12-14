@@ -58,6 +58,10 @@ const ERROR_MESSAGES: Record<string, string> = {
     'That QuickBooks sign-in expired or came from another session. Try again.',
   quickbooks_connect_failed: "Couldn't finish connecting QuickBooks. Try again.",
   quickbooks_not_configured: "QuickBooks connection isn't set up on this deployment yet.",
+  stripe_denied: 'Stripe connection was cancelled.',
+  stripe_invalid_state: 'That Stripe sign-in expired or came from another session. Try again.',
+  stripe_connect_failed: "Couldn't finish connecting Stripe. Try again.",
+  stripe_not_configured: "Stripe connection isn't set up on this deployment yet.",
 };
 
 const linkButton =
@@ -166,6 +170,9 @@ async function ConnectionsList({ searchParams }: { searchParams: SearchParams })
           </Link>
           <Link href="/api/connectors/quickbooks/start" className={linkButton}>
             Connect QuickBooks
+          </Link>
+          <Link href="/api/connectors/stripe/start" className={linkButton}>
+            Connect Stripe
           </Link>
         </div>
       </Card>
@@ -376,6 +383,12 @@ function AccountItem({
           )}
         </span>
         {identifier && <span className="text-sm break-all text-ink-muted">{identifier}</span>}
+        {account.provider === 'stripe' && account.canEdit && (
+          // Stripe Apps have no revoke API, so disconnecting here can't end access there.
+          <span className="text-xs text-ink-faint">
+            To end access in Stripe too, uninstall Mimus under Settings → Installed apps.
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-3">
         {sendAndBook}

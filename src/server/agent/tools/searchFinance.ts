@@ -5,7 +5,7 @@ import type { AgentTool } from '@/src/server/agent/tools/types';
 export const searchFinance: AgentTool = {
   name: 'searchFinance',
   description:
-    'Money questions from QuickBooks the asker can see: cash on hand, revenue this month, receivables, overdue and DSO, payables due this week, plus invoices, bills, customers and vendors matching keywords (a name or invoice number). Without keywords, lists open invoices and bills.',
+    'Money questions from QuickBooks and Stripe the asker can see. QuickBooks: cash on hand, revenue this month, receivables, overdue and DSO, payables due this week. Stripe (summary.stripe): MRR, active subscriptions, Stripe revenue this month, failed payments in 30 days, balance and next payout. Plus invoices, bills, customers, vendors, Stripe charges, subscriptions and payouts matching keywords (a name or invoice number). Without keywords, lists open invoices and bills. A null figure means that source is not connected.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -27,7 +27,7 @@ export const searchFinance: AgentTool = {
         data: {
           summary: null,
           records: [],
-          note: 'There are no QuickBooks books in this workspace that the asker can see.',
+          note: 'There are no QuickBooks books or Stripe accounts in this workspace that the asker can see.',
         },
         sources: [],
       };

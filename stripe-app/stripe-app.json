@@ -1,0 +1,50 @@
+{
+  "id": "io.getmimus.mimus",
+  "version": "0.0.1",
+  "name": "Mimus",
+  "stripe_api_access_type": "oauth",
+  "distribution_type": "public",
+  "allowed_redirect_uris": [
+    "https://getmimus.io/api/connectors/stripe/callback",
+    "https://dev.getmimus.io/api/connectors/stripe/callback",
+    "http://localhost:3000/api/connectors/stripe/callback"
+  ],
+  "permissions": [
+    {
+      "permission": "customer_read",
+      "purpose": "Show your customers in Mimus and name who each payment came from."
+    },
+    {
+      "permission": "charge_read",
+      "purpose": "Show recent payments, revenue this month and failed payments."
+    },
+    {
+      "permission": "invoice_read",
+      "purpose": "Flag invoices that are past due."
+    },
+    {
+      "permission": "subscription_read",
+      "purpose": "Calculate monthly recurring revenue and count active subscriptions."
+    },
+    {
+      "permission": "plan_read",
+      "purpose": "Read subscription prices to calculate monthly recurring revenue."
+    },
+    {
+      "permission": "product_read",
+      "purpose": "Read the products your subscription prices belong to."
+    },
+    {
+      "permission": "balance_read",
+      "purpose": "Show your available and pending Stripe balance."
+    },
+    {
+      "permission": "payout_read",
+      "purpose": "Show payouts on their way to your bank."
+    },
+    {
+      "permission": "event_read",
+      "purpose": "Keep Mimus up to date with what changed since the last daily sync."
+    }
+  ]
+}
