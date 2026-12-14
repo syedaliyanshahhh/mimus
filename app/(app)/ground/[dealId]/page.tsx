@@ -1,3 +1,4 @@
+import { getDepartments } from '@/src/server/workspaces/departments';
 import { showsDemoData } from '@/src/server/workspaces/demoData';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getGroundDetail } from '@/src/mock';
@@ -51,9 +52,13 @@ async function GroundDealContent({
     );
   }
 
+  const department = (await getDepartments(context.supabase, context.workspaceId)).find(
+    (d) => d.slug === detail.department,
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumb detail={detail} />
+      <Breadcrumb detail={detail} departmentName={department?.name ?? ''} />
       <div>
         <h1 className="text-2xl font-semibold text-ink">{detail.title}</h1>
         <p className="mt-1 text-sm text-ink-muted">

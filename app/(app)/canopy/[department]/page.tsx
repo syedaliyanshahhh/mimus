@@ -1,4 +1,5 @@
 import { getReceivables } from '@/src/server/finance/receivables';
+import { getDepartments } from '@/src/server/workspaces/departments';
 import { showsDemoData } from '@/src/server/workspaces/demoData';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getDealsForDepartment, getDepartmentBySlug, type DepartmentSlug } from '@/src/mock';
@@ -31,9 +32,7 @@ async function CanopyDepartmentContent({
 }) {
   await connection();
   const { department: slug } = await paramsPromise;
-  const department = getDepartmentBySlug(slug);
-
-  if (!department) {
+  if (!getDepartmentBySlug(slug)) {
     redirect('/canopy/sales');
   }
 
@@ -41,6 +40,9 @@ async function CanopyDepartmentContent({
   if (!context) {
     redirect(`/sign-in?next=/canopy/${slug}`);
   }
+
+  const departments = await getDepartments(context.supabase, context.workspaceId);
+  const department = departments.find((d) => d.slug === slug)!;
 
   // Real books beat sample data once the user can see a QuickBooks connection.
   const receivables =
@@ -50,7 +52,7 @@ async function CanopyDepartmentContent({
   if (receivables) {
     return (
       <div className="flex flex-col gap-8">
-        <DepartmentPills activeSlug={department.slug} />
+        <DepartmentPills departments={departments} activeSlug={department.slug} />
         <FinanceView receivables={receivables} />
       </div>
     );
@@ -59,7 +61,7 @@ async function CanopyDepartmentContent({
   if (!(await showsDemoData(context.workspaceId))) {
     return (
       <div className="flex flex-col gap-8">
-        <DepartmentPills activeSlug={department.slug} />
+        <DepartmentPills departments={departments} activeSlug={department.slug} />
         <EmptyStateCard
           title="No pipeline data yet"
           body={`${department.name} deals, metrics and insights appear here once their data source is connected.`}
@@ -72,7 +74,7 @@ async function CanopyDepartmentContent({
 
   return (
     <div className="flex flex-col gap-8">
-      <DepartmentPills activeSlug={department.slug} />
+      <DepartmentPills departments={departments} activeSlug={department.slug} />
       <MetricTiles deals={deals} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <KanbanBoard deals={deals} departmentName={department.name} />
