@@ -1,4 +1,5 @@
 import { getReceivables } from '@/src/server/finance/receivables';
+import { getStripeSummary } from '@/src/server/finance/stripe';
 import { showsDemoData } from '@/src/server/workspaces/demoData';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getDealsForDepartment, getDepartmentBySlug, type DepartmentSlug } from '@/src/mock';
@@ -11,6 +12,7 @@ import { FinanceView } from './finance-view';
 import { InsightRail } from './insight-rail';
 import { KanbanBoard } from './kanban-board';
 import { MetricTiles } from './metric-tiles';
+import { StripeView } from './stripe-view';
 
 export default function CanopyDepartmentPage({
   params,
@@ -42,16 +44,22 @@ async function CanopyDepartmentContent({
     redirect(`/sign-in?next=/canopy/${slug}`);
   }
 
-  // Real books beat sample data once the user can see a QuickBooks connection.
-  const receivables =
+  // Real books beat sample data once the user can see a QuickBooks or Stripe connection.
+  const [receivables, stripe] =
     department.slug === 'finance'
-      ? await getReceivables(context.supabase, context.workspaceId)
-      : null;
-  if (receivables) {
+      ? await Promise.all([
+          getReceivables(context.supabase, context.workspaceId),
+          getStripeSummary(context.supabase, [context.workspaceId]).then((summaries) =>
+            summaries.get(context.workspaceId),
+          ),
+        ])
+      : [null, undefined];
+  if (receivables || stripe) {
     return (
       <div className="flex flex-col gap-8">
         <DepartmentPills activeSlug={department.slug} />
-        <FinanceView receivables={receivables} />
+        {receivables && <FinanceView receivables={receivables} />}
+        {stripe && <StripeView summary={stripe} />}
       </div>
     );
   }

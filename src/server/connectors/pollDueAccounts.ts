@@ -1,6 +1,6 @@
 // Re-syncs one provider's accounts that have no webhook subscription:
-// Calendly's Free plan has none, and QuickBooks' daily catch-up runs here
-// too. Kept at the connectors root, like resumeBackfills.ts, so the cron
+// Calendly's Free plan has none, and QuickBooks' and Stripe's daily
+// catch-ups run here too. Kept at the connectors root, like resumeBackfills.ts, so the cron
 // routes can import it.
 import { createServiceClient } from '@/src/db/service';
 import { getConnector } from '@/src/server/connectors/bootstrap';
@@ -12,7 +12,7 @@ const POLL_INTERVAL_MS = 10 * 60 * 1000;
 // left to resume-backfills, and accounts that need reconnecting are
 // skipped (the token refresh that failed for them would only fail again).
 export async function pollDueAccounts(
-  provider: 'calendly' | 'quickbooks',
+  provider: 'calendly' | 'quickbooks' | 'stripe',
   { limit = 10, now = new Date() }: { limit?: number; now?: Date } = {},
 ): Promise<{ polled: string[]; failed: string[] }> {
   const supabase = createServiceClient();

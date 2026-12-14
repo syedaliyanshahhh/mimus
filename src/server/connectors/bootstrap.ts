@@ -8,6 +8,7 @@ import '@/src/server/connectors/google';
 import '@/src/server/connectors/microsoft';
 import '@/src/server/connectors/quickbooks';
 import '@/src/server/connectors/slack';
+import '@/src/server/connectors/stripe';
 
 export { getConnector } from '@/src/server/connectors/registry';
 
@@ -17,6 +18,7 @@ export { getConnector } from '@/src/server/connectors/registry';
 export { isGoogleConfigured } from '@/src/server/connectors/google/oauth';
 export { isSlackConfigured } from '@/src/server/connectors/slack/oauth';
 export { isQuickbooksConfigured } from '@/src/server/connectors/quickbooks/oauth';
+export { isStripeConfigured } from '@/src/server/connectors/stripe/oauth';
 // The QuickBooks webhook route verifies and replies fast, then syncs in after().
 export {
   parseQuickbooksWebhook,

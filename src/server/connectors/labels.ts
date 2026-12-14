@@ -9,6 +9,7 @@ const LABELS: Record<Provider, Partial<Record<AccountType, string>>> = {
   slack: { slack: 'Slack' },
   calendly: { scheduling: 'Calendly' },
   quickbooks: { accounting: 'QuickBooks' },
+  stripe: { payments: 'Stripe' },
 };
 
 export function connectionLabel(provider: Provider, accountType: AccountType): string {
@@ -26,8 +27,10 @@ export function connectionIdentifier(account: {
   scheduling_url: string | null;
   provider_team_name?: string | null;
 }): string | null {
-  // A QuickBooks realm id is just a number; the company name means something.
-  if (account.provider === 'quickbooks') return account.provider_team_name ?? null;
+  // A QuickBooks realm id or Stripe acct_ id means nothing; the business name does.
+  if (account.provider === 'quickbooks' || account.provider === 'stripe') {
+    return account.provider_team_name ?? null;
+  }
   if (account.provider === 'calendly') {
     return account.scheduling_url?.replace(/^https?:\/\//, '') ?? null;
   }

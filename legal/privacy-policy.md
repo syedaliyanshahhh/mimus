@@ -46,6 +46,10 @@ Mimus only reads data from services you explicitly connect. Connecting is option
   - What we store: your chart of accounts and account balances; customers and vendors (names and contact details); invoices, payments, bills, bill payments, estimates, sales receipts, credit memos, deposits and expenses from the last 24 months onward; classes and departments; and summary reports (profit and loss, balance sheet, cash flow, and aged receivables and payables). We also keep a daily record of your total bank balance, to show how cash changes over time.
   - Access is read-only. Intuit's permission covers all accounting data and has no read-only option, so Mimus enforces the limit itself: it only ever reads from QuickBooks and never creates, changes or deletes anything in your books or moves money.
   - Each QuickBooks company you connect is a separate connection. We keep it up to date when QuickBooks tells us something changed, and once a day.
+- **Stripe** (your own Stripe account, connected through the Mimus Stripe App; separate from how we bill you):
+  - What we store: your customers (names and email addresses), payments, invoices, subscriptions and payouts from the last 24 months onward, and your Stripe balance.
+  - Access is read-only. The app only asks Stripe for read permissions, and Mimus never creates, changes or refunds anything or moves money.
+  - We keep it up to date once a day. To end access completely, disconnect it in Mimus and uninstall the app in your Stripe Dashboard.
 - **People in your data:** to show who a message or meeting involves, we store the names and email addresses of senders, recipients and attendees found in your connected data. These may be people who don't use Mimus.
 - **Access tokens:** the tokens each service issues so Mimus can read your data (and, if you allow it, send scheduling replies and book meetings). We encrypt them with AES-256-GCM before storing them, and they are never shown to anyone in the app.
 
@@ -196,7 +200,7 @@ We do not use your information for advertising and we do not sell it.
 We use these service providers ("processors"). Each receives only what it needs to provide its service to us, under contract:
 
 - **Supabase** stores our database and runs sign-in, including sending the one-time sign-in emails. It holds all the information described in this policy. Data is stored in the United States (US East).
-- **OpenAI** generates AI answers. It receives your question, the excerpts described in section 3, and, when you ask about money, the QuickBooks figures and records relevant to your question.
+- **OpenAI** generates AI answers. It receives your question, the excerpts described in section 3, and, when you ask about money, the QuickBooks and Stripe figures and records relevant to your question.
   - We send requests with storage turned off (`store: false`), and OpenAI does not use API data to train its models.
   - OpenAI may retain API inputs and outputs for up to 30 days to monitor for abuse, then deletes them.
 - **Resend** delivers invitation emails. It receives the recipient's email address and the email contents.
@@ -205,7 +209,7 @@ We use these service providers ("processors"). Each receives only what it needs 
 
 The current list of these providers, with what each receives and where, is in the subprocessor list of our [Data Processing Agreement](/dpa).
 
-**Services you connect** (Google, Microsoft, Slack, Calendly and Intuit QuickBooks) are not our processors. We only read data from them with your permission. If you allow sending and booking, we also use your Google or Microsoft account to send the scheduling replies and create the meetings described in section 2. We never send a service your data from other services, except that a scheduling reply can include your Calendly link.
+**Services you connect** (Google, Microsoft, Slack, Calendly, Intuit QuickBooks and your own Stripe account) are not our processors. We only read data from them with your permission. If you allow sending and booking, we also use your Google or Microsoft account to send the scheduling replies and create the meetings described in section 2. We never send a service your data from other services, except that a scheduling reply can include your Calendly link.
 
 **Other disclosures:**
 

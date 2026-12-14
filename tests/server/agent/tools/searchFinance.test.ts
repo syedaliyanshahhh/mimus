@@ -111,3 +111,75 @@ describe('searchFinance tool (real local Supabase)', () => {
     });
   });
 });
+
+describe('searchFinance tool over Stripe (real local Supabase)', () => {
+  let fx: AgentFixture;
+  let owner: ToolContext;
+  let alice: ToolContext;
+
+  beforeAll(async () => {
+    fx = await createAgentFixture('Stripe finance tool');
+    // Stripe only, no QuickBooks: the owner's private Stripe account.
+    const stripe = await fx.connect(fx.owner, 'stripe', 'payments', 'private');
+    const record = (entity: string, id: string, fields: object) => ({
+      workspace_id: fx.workspaceId,
+      connected_account_id: stripe,
+      entity,
+      provider_id: id,
+      currency: 'usd',
+      raw: {},
+      ...fields,
+    });
+    await createServiceClient()
+      .from('accounting_records')
+      .insert([
+        record('StripeCustomer', 'cus_1', { name: 'Ada Corp' }),
+        record('StripeSubscription', 'sub_1', {
+          total: 70,
+          counterparty_id: 'cus_1',
+          raw: { status: 'active' },
+        }),
+        record('StripeCharge', 'ch_1', {
+          name: 'Ada Corp',
+          total: 40,
+          txn_date: '2026-12-03',
+          counterparty_id: 'cus_1',
+          raw: { status: 'failed' },
+        }),
+      ])
+      .throwOnError();
+    const ctx = async (user: typeof fx.owner) => ({
+      supabase: await fx.signIn(user),
+      userId: user.id,
+      workspaceId: fx.workspaceId,
+      now: NOW,
+    });
+    [owner, alice] = await Promise.all([ctx(fx.owner), ctx(fx.alice)]);
+  });
+  afterAll(() => fx.cleanup());
+
+  it('answers "what is our MRR?" and "who failed to pay?" from Stripe', async () => {
+    const result = await runTool(['searchFinance'], 'searchFinance', { query: 'ada' }, owner);
+
+    expect(result.isError).toBe(false);
+    const data = result.data as {
+      summary: { cash: number | null; stripe: Record<string, unknown> | null };
+      records: { type: string; name: string }[];
+    };
+    // No QuickBooks here, so no made-up zero cash balance.
+    expect(data.summary.cash).toBeNull();
+    expect(data.summary.stripe).toMatchObject({
+      currency: 'usd',
+      mrr: 70,
+      activeSubscriptions: 1,
+      failedPayments30d: 1,
+    });
+    expect(data.records.map((r) => r.type).sort()).toEqual(['StripeCharge', 'StripeCustomer']);
+  });
+
+  it('tells a member nothing from a private Stripe account', async () => {
+    const result = await runTool(['searchFinance'], 'searchFinance', {}, alice);
+    expect(JSON.stringify(result.data)).not.toMatch(/Ada|70/);
+    expect(result.data).toMatchObject({ summary: null, note: expect.stringMatching(/Stripe/) });
+  });
+});
