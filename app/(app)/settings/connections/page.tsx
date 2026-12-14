@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { disconnectAccount } from './actions';
+import { StripeKeyForm } from './stripe-key-form';
 import { VisibilitySelect } from './visibility-select';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -174,6 +175,9 @@ async function ConnectionsList({ searchParams }: { searchParams: SearchParams })
           <Link href="/api/connectors/stripe/start" className={linkButton}>
             Connect Stripe
           </Link>
+        </div>
+        <div className="mt-6">
+          <StripeKeyForm />
         </div>
       </Card>
     </div>
@@ -386,7 +390,7 @@ function AccountItem({
         {account.provider === 'stripe' && account.canEdit && (
           // Stripe Apps have no revoke API, so disconnecting here can't end access there.
           <span className="text-xs text-ink-faint">
-            To end access in Stripe too, uninstall Mimus under Settings → Installed apps.
+            To end access in Stripe too, uninstall the Mimus app or delete the key you pasted.
           </span>
         )}
       </div>
