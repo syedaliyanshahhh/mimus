@@ -110,4 +110,27 @@ describe('stripe app oauth', () => {
     expect(pages).toEqual(['cus_1', 'cus_2']);
     expect(seen).toEqual([null, 'cus_1']);
   });
+
+  it('a pasted API key never refreshes: an old one is used as is', async () => {
+    const { connectedAccountId } = await fx.makeAccount({
+      tokensStoredAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    });
+    await fx.supabase
+      .from('connected_account_secrets')
+      .update({ encrypted_refresh_token: null })
+      .eq('connected_account_id', connectedAccountId)
+      .throwOnError();
+    const fetchSpy = mockStripe((url) =>
+      url.pathname === '/v1/balance' ? Response.json({ object: 'balance' }) : undefined,
+    );
+
+    await stripeGet(connectedAccountId, '/v1/balance');
+
+    // No token refresh at Stripe: the one Stripe call is the API read itself.
+    const stripeCalls = fetchSpy.mock.calls.filter(([u]) =>
+      new URL(String(u)).hostname.endsWith('stripe.com'),
+    );
+    expect(stripeCalls.map(([u]) => new URL(String(u)).pathname)).toEqual(['/v1/balance']);
+    expect(new Headers(stripeCalls[0][1]!.headers).get('authorization')).toBe('Bearer old-access');
+  });
 });
