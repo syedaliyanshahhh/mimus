@@ -8,3 +8,4 @@ export const MICROSOFT_OAUTH_NONCE_COOKIE = 'mimus-microsoft-oauth-nonce';
 export const SLACK_OAUTH_NONCE_COOKIE = 'mimus-slack-oauth-nonce';
 export const CALENDLY_OAUTH_NONCE_COOKIE = 'mimus-calendly-oauth-nonce';
 export const QUICKBOOKS_OAUTH_NONCE_COOKIE = 'mimus-quickbooks-oauth-nonce';
+export const STRIPE_OAUTH_NONCE_COOKIE = 'mimus-stripe-oauth-nonce';
