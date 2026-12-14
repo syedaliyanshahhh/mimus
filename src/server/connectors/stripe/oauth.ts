@@ -106,8 +106,18 @@ export async function refreshAndStoreTokens(connectedAccountId: string): Promise
     .eq('connected_account_id', connectedAccountId)
     .single();
   if (error) throw error;
-  if (!secret.encrypted_refresh_token || secret.key_version == null) {
-    throw new Error(`No stored refresh token for connected account ${connectedAccountId}`);
+  if (!secret.encrypted_refresh_token) {
+    // A pasted API key (connect.ts) has no refresh token and never expires:
+    // mark it fresh so it is used as is.
+    await supabase
+      .from('connected_account_secrets')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('connected_account_id', connectedAccountId)
+      .throwOnError();
+    return;
+  }
+  if (secret.key_version == null) {
+    throw new Error(`No stored key version for connected account ${connectedAccountId}`);
   }
 
   const refreshed = await requestToken({
