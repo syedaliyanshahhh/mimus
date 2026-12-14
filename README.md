@@ -137,7 +137,9 @@ One install = one `connected_accounts` row (provider `stripe`, account_type `pay
 
 The figures show on Sky (owner money row), Canopy → Finance and through the AI's `searchFinance` tool (`summary.stripe`). Totals are summed in Postgres by `stripe_totals()` (SECURITY INVOKER, so RLS applies).
 
-**Setting it up (once per deployment):**
+**Quickest way to connect (no setup):** on Settings → Connections, paste a restricted key from your Stripe Dashboard (Developers → API keys → Create restricted key, with Read access to Balance, Charges, Customers, Invoices, Subscriptions, Payouts and Events). It's checked against Stripe, stored encrypted like an OAuth token (with no refresh token, so it's used as is), and the import starts at once.
+
+**Setting up the Stripe App instead (once per deployment):**
 
 1. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and its apps plugin (`stripe plugin install apps`), then `stripe login` to Mimus's Stripe account.
 2. Add an app icon to `stripe-app/` (Stripe's listing requirements give the size) and reference it as `"icon"` in `stripe-app.json`; then run `stripe apps upload` from `stripe-app/`.
