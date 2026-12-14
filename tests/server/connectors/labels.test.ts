@@ -54,4 +54,15 @@ describe('connectionIdentifier', () => {
       }),
     ).toBe('Sandbox Co');
   });
+  it('shows a Stripe account by its business name, not by its acct_ id', () => {
+    expect(connectionLabel('stripe', 'payments')).toBe('Stripe');
+    expect(
+      connectionIdentifier({
+        provider: 'stripe',
+        external_account_id: 'acct_1TestMerchant',
+        scheduling_url: null,
+        provider_team_name: 'Acme Payments',
+      }),
+    ).toBe('Acme Payments');
+  });
 });

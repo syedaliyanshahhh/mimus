@@ -129,6 +129,22 @@ Connecting backfills every scheduled event from 90 days ago through a year out (
 
 Real-time updates (`src/server/connectors/calendly/webhook.ts`, `POST /api/webhooks/calendly`) re-sync just the one event an `invitee.created`/`invitee.canceled` notification refers to, the same "re-fetch via GET, don't trust the push payload's own content" posture as Microsoft Graph's webhook. Unlike Slack's one app-wide subscription, Calendly needs a subscription **per connected account** (`registerCalendlyWebhook()`) -- all of them pointed at the same deployed URL, disambiguated by a `?account=<connectedAccountId>` query parameter this function appends itself, since Calendly's webhook payload carries no caller-supplied context that would otherwise identify which subscription fired. Unlike Gmail's watch()/Graph's subscription (which expire and ride the renewal cron even for brand-new accounts), a Calendly subscription doesn't expire, so this is called once, automatically, right after connect (`app/api/connectors/calendly/callback/route.ts`) rather than needing the renewal cron at all. `poll.ts` exists for the Calendly plans that don't have webhooks at all (Free tier, per the "Platform limits flagged" note in `PLAN.md`) -- it's the exact same sync as backfill, just invoked on a schedule instead of once. `/api/cron/poll-calendly` runs it for every connected Calendly account without a webhook subscription, longest-waiting first (see "Deploying to Vercel" for its schedule).
 
+### Stripe connector
+
+Not Mimus's own billing (`src/server/billing/`): this reads each customer's **own** Stripe account, read-only, the way the QuickBooks connector reads their books. Customers connect by installing Mimus's Stripe App (`stripe-app/stripe-app.json`), which asks only for read permissions. (Connect OAuth would have to ask for `read_write`, since `read_only` is reserved for legacy extensions.) `src/server/connectors/stripe/client.ts` can only make GET calls on top of that.
+
+One install = one `connected_accounts` row (provider `stripe`, account_type `payments`, the `acct_` id in `external_account_id`/`provider_team_id`). Access tokens last an hour and the refresh token rotates on every refresh, so `getValidAccessToken()` refreshes at 50 minutes and `invalid_grant` marks the account `needs_reauth`. Customers, charges, invoices, subscriptions and payouts from the last 24 months land in `accounting_records` under `Stripe…` entity names (kept apart from QuickBooks totals), and the balance in `accounting_report_snapshots` (`StripeBalance`). `/api/cron/poll-stripe` applies Stripe's event log daily; there are no webhooks, so figures can be up to a day old. Stripe Apps have no revoke API: Disconnect deletes Mimus's copy and tells the owner to uninstall the app in Stripe.
+
+The figures show on Sky (owner money row), Canopy → Finance and through the AI's `searchFinance` tool (`summary.stripe`). Totals are summed in Postgres by `stripe_totals()` (SECURITY INVOKER, so RLS applies).
+
+**Setting it up (once per deployment):**
+
+1. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and its apps plugin (`stripe plugin install apps`), then `stripe login` to Mimus's Stripe account.
+2. Add an app icon to `stripe-app/` (Stripe's listing requirements give the size) and reference it as `"icon"` in `stripe-app.json`; then run `stripe apps upload` from `stripe-app/`.
+3. In the Dashboard, open the app → **External test** tab for a test install link and the OAuth client id (`ca_…`), or the **Settings** tab for live ones.
+4. Set `STRIPE_SECRET_KEY` (same mode as the link), `STRIPE_APP_CLIENT_ID` and `STRIPE_APP_REDIRECT_URI` (one of the manifest's `allowed_redirect_uris`) on Vercel / in `.env.local`.
+5. For live customers, submit the app for Stripe's review; public install links don't work until it's published. Up to 25 external testers can use the test link before that.
+
 ### Scheduling and approvals (Milestone 5)
 
 Connecting stays read-only. On `/settings/connections`, **Allow sending and booking** on one of your own Google or Microsoft accounts reruns OAuth with incremental consent for `gmail.send` + `calendar.events` (Google) or `Mail.Send` + `Calendars.ReadWrite` (Microsoft), updating that account's rows in place. `src/server/connectors/write.ts` is the only path to sending or booking, and refuses any account that wasn't granted every write scope (`writeScopes.ts`).

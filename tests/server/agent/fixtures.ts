@@ -1,3 +1,4 @@
+import type { AccountType, Provider } from '@/src/server/connectors/types';
 import { createServiceClient } from '@/src/db/service';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -18,8 +19,8 @@ export interface AgentFixture {
   bob: FixtureUser;
   connect(
     user: FixtureUser,
-    provider: 'google' | 'microsoft' | 'slack' | 'calendly' | 'quickbooks',
-    accountType: 'email' | 'calendar' | 'slack' | 'scheduling' | 'accounting',
+    provider: Provider,
+    accountType: AccountType,
     visibility?: 'private' | 'team' | 'company',
   ): Promise<string>;
   signIn(user: FixtureUser): Promise<SupabaseClient>;
