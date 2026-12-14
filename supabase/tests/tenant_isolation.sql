@@ -95,6 +95,9 @@ insert into agent_spend_counters (workspace_id, day, cost_usd) values
 insert into feature_switches (workspace_id, key, enabled) values
   ('b3000000-0000-0000-0000-000000000001', 'money', true);
 
+insert into workspace_department_names (workspace_id, slug, name) values
+  ('b3000000-0000-0000-0000-000000000001', 'sales', 'B Revenue');
+
 insert into workspace_subscriptions (workspace_id, status) values
   ('b3000000-0000-0000-0000-000000000001', 'active');
 

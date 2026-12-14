@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { getDepartmentBySlug } from '@/src/mock';
+import type { Department } from '@/src/mock';
 
 const SEGMENTS = [
   { href: '/sky', label: 'Sky' },
@@ -37,10 +37,10 @@ export function ViewToggle({ showUniverse = false }: { showUniverse?: boolean })
   );
 }
 
-export function searchPlaceholderFor(pathname: string): string {
+export function searchPlaceholderFor(pathname: string, departments: Department[]): string {
   if (pathname.startsWith('/canopy/')) {
     const slug = pathname.split('/')[2];
-    const department = slug ? getDepartmentBySlug(slug) : undefined;
+    const department = departments.find((d) => d.slug === slug);
     return department ? `Ask about ${department.name}` : 'Ask about this department';
   }
   if (pathname.startsWith('/ground')) {

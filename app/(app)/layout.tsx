@@ -1,6 +1,7 @@
 import { getSessionUser } from '@/src/server/auth/getSessionUser';
 import { isWorkspaceReadOnly } from '@/src/server/billing/killSwitch';
 import { hasAcceptedCurrentTerms } from '@/src/server/legal/termsAcceptance';
+import { getDepartments } from '@/src/server/workspaces/departments';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { getInitials } from '@/src/lib/get-display-name';
 import { redirect } from 'next/navigation';
@@ -71,11 +72,14 @@ async function TopNavServer() {
   }
 
   // Proposals waiting on the user's decision (RLS: their own only).
-  const { count } = await context.supabase
-    .from('scheduling_proposals')
-    .select('id', { count: 'exact', head: true })
-    .eq('workspace_id', context.workspaceId)
-    .eq('status', 'pending');
+  const [{ count }, departments] = await Promise.all([
+    context.supabase
+      .from('scheduling_proposals')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', context.workspaceId)
+      .eq('status', 'pending'),
+    getDepartments(context.supabase, context.workspaceId),
+  ]);
 
   return (
     <TopNav
@@ -86,6 +90,7 @@ async function TopNavServer() {
         memberships: context.memberships,
       }}
       pendingApprovals={count ?? 0}
+      departments={departments}
     />
   );
 }

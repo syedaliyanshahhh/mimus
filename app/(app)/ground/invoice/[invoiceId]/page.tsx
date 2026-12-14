@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { getInvoiceDetail } from '@/src/server/finance/invoice';
+import { getDepartments } from '@/src/server/workspaces/departments';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
@@ -29,10 +30,13 @@ async function GroundInvoiceContent({
   // Missing and not-allowed look the same, so ids can't be probed.
   const detail = await getInvoiceDetail(context.supabase, invoiceId);
   if (!detail) notFound();
+  const department = (await getDepartments(context.supabase, context.workspaceId)).find(
+    (d) => d.slug === detail.department,
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumb detail={detail} />
+      <Breadcrumb detail={detail} departmentName={department?.name ?? ''} />
       <div>
         <h1 className="text-2xl font-semibold text-ink">{detail.title}</h1>
         <p className="mt-1 text-sm text-ink-muted">
