@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { MimusLogo } from '@/components/brand/logo';
 
 const LINKS = [
+  { href: '/download', label: 'Desktop app' },
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms of Service' },
   { href: '/dpa', label: 'Data Processing Agreement' },

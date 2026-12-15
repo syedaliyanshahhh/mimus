@@ -107,3 +107,34 @@ jobs:
             desktop/src-tauri/target/**/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
+
+  # Publishes production builds from main as a GitHub release with fixed asset
+  # names, so /download can link to releases/latest/download/<name>. Bump
+  # "version" in tauri.conf.json to cut a new release; otherwise the assets of
+  # the current one are replaced.
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish release
+        run: |
+          set -euo pipefail
+          tag="desktop-v$(jq -r .version desktop/src-tauri/tauri.conf.json)"
+          cp "$(find dist/mimus-desktop-macos-latest -name '*.dmg' | head -n1)" Mimus.dmg
+          cp "$(find dist/mimus-desktop-windows-latest -path '*nsis*' -name '*.exe' | head -n1)" Mimus-setup.exe
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" Mimus.dmg Mimus-setup.exe --clobber
+          else
+            gh release create "$tag" Mimus.dmg Mimus-setup.exe --title "Mimus desktop ${tag#desktop-v}" --notes "Unsigned builds; see /download." --latest
+          fi
