@@ -32,6 +32,8 @@ Every visibility rule (private/team/company connected-account visibility, owner/
 
 One feature branch per task (`feature/<name>`), test-first commits, push, open a PR with a summary and test evidence, merge once the real CI run on GitHub Actions is green (`gh run watch <id> --exit-status` — not just local checks). **Always confirm `git branch --show-current` is a feature branch, never `main`, before committing.** Conventional Commit messages, each ending with the repo's required `Co-Authored-By` trailer.
 
+**Hard rule: every commit, push and PR is made as `yourdevteammate <dev@youraiteammates.com>`, with `gh` active as `yourdevteammate`, on `yourdevteammate/mimus`.** Never commit or push under another identity, and never switch `gh`/git accounts to get past a 403. Stop and ask instead. `.claude/hooks/require-yourdevteammate.sh` enforces this for Claude Code (self-check: `.claude/hooks/require-yourdevteammate.test.sh`).
+
 ### Don't guess library APIs
 
 This codebase tracks very recent framework versions (Next.js 16 with Cache Components, React 19, current Supabase/Stripe/Resend SDKs) that routinely diverge from training data — e.g. `middleware.ts` is deprecated in favor of `proxy.ts`, and several Cache Components build errors have no equivalent in older Next.js. Check `node_modules/*/dist/docs` or fetch current docs before relying on memory for any third-party API.
