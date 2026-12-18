@@ -46,7 +46,9 @@ function requireOAuthConfig() {
 
 export async function getAuthUrl(state: string): Promise<string> {
   const { clientId, redirectUri } = requireOAuthConfig();
-  const url = new URL(AUTHORIZE_URL);
+  // Public links work only once the app is published; until then, a test
+  // link copied from the app's External test tab (sandbox or test mode).
+  const url = new URL(process.env.STRIPE_APP_INSTALL_URL || AUTHORIZE_URL);
   url.searchParams.set('client_id', clientId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('state', state);
