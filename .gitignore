@@ -25,7 +25,9 @@
 # misc
 .DS_Store
 *.pem
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 
 # debug
 npm-debug.log*
