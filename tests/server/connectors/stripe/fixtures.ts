@@ -7,7 +7,9 @@ export const STRIPE_ACCOUNT_ID = 'acct_1TestMerchant';
 
 export function stubStripeEnv() {
   vi.stubEnv('TOKEN_ENCRYPTION_KEY', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
-  vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_platform');
+  vi.stubEnv('STRIPE_APP_SECRET_KEY', 'sk_test_platform');
+  // Mimus's own billing key: the connector must never use it.
+  vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_billing');
   vi.stubEnv('STRIPE_APP_CLIENT_ID', 'ca_test_app');
   vi.stubEnv('STRIPE_APP_REDIRECT_URI', 'http://localhost:3000/api/connectors/stripe/callback');
 }

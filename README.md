@@ -144,8 +144,8 @@ The figures show on Sky (owner money row), Canopy → Finance and through the AI
 1. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and its apps plugin (`stripe plugin install apps`), then `stripe login` to Mimus's Stripe account.
 2. Add an app icon to `stripe-app/` (Stripe's listing requirements give the size) and reference it as `"icon"` in `stripe-app.json`; then run `stripe apps upload` from `stripe-app/`.
 3. In the Dashboard, open the app → **External test** tab for a test install link and the OAuth client id (`ca_…`), or the **Settings** tab for live ones.
-4. Set `STRIPE_SECRET_KEY` (same mode as the link), `STRIPE_APP_CLIENT_ID` and `STRIPE_APP_REDIRECT_URI` (one of the manifest's `allowed_redirect_uris`) on Vercel / in `.env.local`.
-5. For live customers, submit the app for Stripe's review; public install links don't work until it's published. Up to 25 external testers can use the test link before that.
+4. Set `STRIPE_APP_SECRET_KEY` (the secret key of the account the app was uploaded from, same mode as the link; separate from billing's `STRIPE_SECRET_KEY`), `STRIPE_APP_CLIENT_ID` and `STRIPE_APP_REDIRECT_URI` (one of the manifest's `allowed_redirect_uris`) on Vercel / in `.env.local`.
+5. Until the app is published, also set `STRIPE_APP_INSTALL_URL` to the install link copied from the **External test** tab (sandbox links work only with sandbox accounts). For live customers, submit the app for Stripe's review; public install links don't work until it's published. Up to 25 external testers can use the test link before that.
 
 ### Scheduling and approvals (Milestone 5)
 

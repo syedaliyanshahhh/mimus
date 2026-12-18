@@ -26,8 +26,31 @@ describe('stripe app oauth', () => {
     );
   });
 
+  it('starts from the copied test install link when one is set', async () => {
+    // Stripe's public link works only once the app is published; test links
+    // are copied from the Dashboard's External test tab.
+    vi.stubEnv(
+      'STRIPE_APP_INSTALL_URL',
+      'https://marketplace.stripe.com/oauth/v2/chnlink_test123/authorize?client_id=ca_test_app',
+    );
+    const url = new URL(await getAuthUrl('state-123'));
+    expect(`${url.origin}${url.pathname}`).toBe(
+      'https://marketplace.stripe.com/oauth/v2/chnlink_test123/authorize',
+    );
+    expect(url.searchParams.get('client_id')).toBe('ca_test_app');
+    expect(url.searchParams.get('state')).toBe('state-123');
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'http://localhost:3000/api/connectors/stripe/callback',
+    );
+  });
+
   it('throws a clear error when the Stripe App is not configured', async () => {
     vi.stubEnv('STRIPE_APP_CLIENT_ID', '');
+    await expect(getAuthUrl('s')).rejects.toThrow(/Stripe App OAuth is not configured/);
+  });
+
+  it('is not configured by the billing key alone', async () => {
+    vi.stubEnv('STRIPE_APP_SECRET_KEY', '');
     await expect(getAuthUrl('s')).rejects.toThrow(/Stripe App OAuth is not configured/);
   });
 
