@@ -19,10 +19,11 @@ export interface ExchangedStripeTokens {
 }
 
 // Null (never throws) so importing this module works where Stripe isn't set
-// up. The secret key is Mimus's own (the account the app is uploaded from)
-// and must be from the same mode, test or live, as the install link.
+// up. The secret key is from the Stripe account the app is uploaded from, in
+// the same mode as the install link. Its own variable, never billing's
+// STRIPE_SECRET_KEY: the app may live in another account (e.g. a sandbox).
 function createOAuthConfig() {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const secretKey = process.env.STRIPE_APP_SECRET_KEY;
   const clientId = process.env.STRIPE_APP_CLIENT_ID;
   const redirectUri = process.env.STRIPE_APP_REDIRECT_URI;
   if (!secretKey || !clientId || !redirectUri) return null;
@@ -37,7 +38,7 @@ function requireOAuthConfig() {
   const config = createOAuthConfig();
   if (!config) {
     throw new Error(
-      'Stripe App OAuth is not configured (missing STRIPE_SECRET_KEY/STRIPE_APP_CLIENT_ID/STRIPE_APP_REDIRECT_URI)',
+      'Stripe App OAuth is not configured (missing STRIPE_APP_SECRET_KEY/STRIPE_APP_CLIENT_ID/STRIPE_APP_REDIRECT_URI)',
     );
   }
   return config;

@@ -31,6 +31,11 @@ describe('stripe app oauth', () => {
     await expect(getAuthUrl('s')).rejects.toThrow(/Stripe App OAuth is not configured/);
   });
 
+  it('is not configured by the billing key alone', async () => {
+    vi.stubEnv('STRIPE_APP_SECRET_KEY', '');
+    await expect(getAuthUrl('s')).rejects.toThrow(/Stripe App OAuth is not configured/);
+  });
+
   it('exchanges a code with the platform secret key as basic auth', async () => {
     const fetchSpy = mockStripe((url) =>
       url.href === 'https://api.stripe.com/v1/oauth/token'

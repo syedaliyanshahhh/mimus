@@ -1,0 +1,6 @@
+{
+  "name": "mimus-stripe-app",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Mimus's Stripe App manifest. OAuth-only (no Dashboard UI); `stripe apps upload` needs a lockfile here."
+}
