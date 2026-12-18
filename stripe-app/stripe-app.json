@@ -4,10 +4,10 @@
   "name": "Mimus",
   "stripe_api_access_type": "oauth",
   "distribution_type": "public",
+  "sandbox_install_compatible": true,
   "allowed_redirect_uris": [
     "https://getmimus.io/api/connectors/stripe/callback",
-    "https://dev.getmimus.io/api/connectors/stripe/callback",
-    "http://localhost:3000/api/connectors/stripe/callback"
+    "https://dev.getmimus.io/api/connectors/stripe/callback"
   ],
   "permissions": [
     {
