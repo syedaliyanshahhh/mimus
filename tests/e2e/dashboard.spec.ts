@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink } from './helpers';
+import { signIn } from './helpers';
 
 test('a signed-in user lands on Sky with workspace, identity, and nav', async ({ page }) => {
   const email = `e2e-dashboard-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   await expect(page).toHaveURL(/\/sky$/);
   await expect(page.getByRole('heading', { name: /good morning/i })).toBeVisible();

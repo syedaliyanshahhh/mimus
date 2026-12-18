@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink, stubAsk, workspaceOf } from './helpers';
+import { signIn, stubAsk, workspaceOf } from './helpers';
 
 // The summary itself (fast tier, cached per user per day, private) is
 // covered against the real DB in tests/server/agent/daySummary.test.ts.
@@ -7,7 +7,7 @@ import { signInViaMagicLink, stubAsk, workspaceOf } from './helpers';
 
 test("Sky's AI panel summarises a quiet day and hands a question off to /ask", async ({ page }) => {
   const email = `e2e-sky-ai-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const stub = stubAsk(page, await workspaceOf(email));
   await stub.route;
 

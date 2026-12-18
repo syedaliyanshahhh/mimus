@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink } from './helpers';
+import { signIn } from './helpers';
 
 test('a new company sees empty states until the owner turns on sample data', async ({ page }) => {
-  await signInViaMagicLink(page, `e2e-demo-${Date.now()}@example.com`);
+  await signIn(page, `e2e-demo-${Date.now()}@example.com`);
 
   // A new tenant sees no sample deals, only prompts to connect.
   await page.goto('/sky');

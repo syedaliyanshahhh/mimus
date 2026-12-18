@@ -1,10 +1,10 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { seedConnectedAccount, signInViaMagicLink } from './helpers';
+import { seedConnectedAccount, signIn } from './helpers';
 
 test('a user can delete their own account from Settings → Account', async ({ page }) => {
   const email = `e2e-delete-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   // A Slack row needs no provider credentials to disconnect in CI: with no
   // stored token there is nothing to revoke, only rows to purge.
   await seedConnectedAccount(email, { provider: 'slack', providerTeamId: `T${Date.now()}` });

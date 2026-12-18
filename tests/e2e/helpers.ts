@@ -7,7 +7,10 @@ export async function clearMailbox(): Promise<void> {
   await fetch(`${MAILPIT_URL}/api/v1/messages`, { method: 'DELETE' });
 }
 
-async function latestLinkMatching(toAddress: string, pattern: RegExp): Promise<string> {
+// Sign-up and password-reset emails carry a 6-digit code. Matched by
+// subject as well as address, since a reset follows a sign-up to the same
+// inbox and Mailpit lists newest first.
+export async function latestEmailCode(toAddress: string, subject: RegExp): Promise<string> {
   let messageId: string | undefined;
 
   await expect
@@ -15,8 +18,9 @@ async function latestLinkMatching(toAddress: string, pattern: RegExp): Promise<s
       async () => {
         const res = await fetch(`${MAILPIT_URL}/api/v1/messages`);
         const data = await res.json();
-        const match = data.messages?.find((m: { To: { Address: string }[] }) =>
-          m.To.some((to) => to.Address === toAddress),
+        const match = data.messages?.find(
+          (m: { To: { Address: string }[]; Subject: string }) =>
+            m.To.some((to) => to.Address === toAddress) && subject.test(m.Subject),
         );
         messageId = match?.ID;
         return Boolean(messageId);
@@ -26,20 +30,20 @@ async function latestLinkMatching(toAddress: string, pattern: RegExp): Promise<s
     .toBe(true);
 
   const message = await (await fetch(`${MAILPIT_URL}/api/v1/message/${messageId}`)).json();
-  const body: string = message.Text ?? message.HTML ?? '';
-  const match = body.match(pattern);
-  if (!match) {
-    throw new Error(`No link matching ${pattern} found in email body: ${body}`);
-  }
-  return match[0].replace(/[)\s]+$/, '');
+  const code = /\b\d{6}\b/.exec(message.Text ?? message.HTML ?? '')?.[0];
+  if (!code) throw new Error(`No 6-digit code in email to ${toAddress}`);
+  return code;
 }
 
-export async function latestMagicLink(toAddress: string): Promise<string> {
-  return latestLinkMatching(toAddress, /https?:\/\/\S+verify\S+/);
+export const TEST_PASSWORD = 'e2e-correct-horse-42';
+
+// Fills the code step (which submits itself on the sixth digit).
+export async function enterCode(page: Page, code: string): Promise<void> {
+  await page.getByLabel('6-digit code').fill(code);
 }
 
 // Invite emails go through Resend, not Supabase Auth's SMTP, so they never
-// land in local Mailpit the way magic links do -- and no environment here
+// land in local Mailpit the way auth codes do -- and no environment here
 // (local or CI) has a real Resend key configured yet. Read the token
 // straight from the DB instead, the same way vitest fixtures already use
 // the service client for setup that doesn't need to go through RLS.
@@ -65,7 +69,7 @@ export async function latestInviteToken(email: string): Promise<string> {
 // the connections page's visibility-toggle/disconnect flows seeds data
 // this way rather than driving the actual OAuth consent screen. Must run
 // after the user has signed in at least once, since the workspace doesn't
-// exist until auto-provisioning runs on their first magic-link verification.
+// exist until auto-provisioning runs on their first sign-in.
 export async function seedConnectedAccount(
   email: string,
   {
@@ -127,24 +131,35 @@ export async function seedConnectedAccount(
   return account!.id as string;
 }
 
-export async function signInViaMagicLink(
+// Gets a user signed in through the real form. A new address signs up and
+// confirms with the emailed code; an address that already exists (e.g. made
+// by addWorkspaceMember) gets TEST_PASSWORD set and signs in with it.
+export async function signIn(
   page: Page,
   email: string,
   { acceptTerms = true, onboard = true }: { acceptTerms?: boolean; onboard?: boolean } = {},
 ): Promise<void> {
-  await clearMailbox();
+  const supabase = createServiceClient();
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('email', email)
+    .maybeSingle();
 
-  await page.goto('/sign-in');
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: /send magic link/i }).click();
-  await expect(page.getByText(/check your email/i)).toBeVisible();
-
-  const link = await latestMagicLink(email);
-  await page.goto(link);
-  // The link lands on `/` by default, whose redirect to /sky streams in
-  // after load, so goto() can resolve before it happens. Wait for the final
-  // page, or the caller's next navigation gets interrupted by that redirect.
-  await page.waitForURL((url) => url.pathname !== '/' && !url.pathname.startsWith('/auth/'));
+  if (existing) {
+    await supabase.auth.admin.updateUserById(existing.id as string, { password: TEST_PASSWORD });
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  } else {
+    await page.goto('/sign-in?mode=sign-up');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await enterCode(page, await latestEmailCode(email, /confirm/i));
+  }
+  await page.waitForURL((url) => url.pathname !== '/sign-in' && url.pathname !== '/');
 
   // First sign-in stops at the clickwrap (tests/e2e/terms.spec.ts covers it
   // on its own); most specs just need to get past it.

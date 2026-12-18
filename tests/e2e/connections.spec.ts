@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { addWorkspaceMember, seedConnectedAccount, signInViaMagicLink } from './helpers';
+import { addWorkspaceMember, seedConnectedAccount, signIn } from './helpers';
 
 // Google's OAuth client is app-level config set once per deployment: a dev
 // machine usually has it in .env.local, CI never does. The page must
@@ -20,7 +20,7 @@ test('changing a connected account visibility and disconnecting persists through
   page,
 }) => {
   const email = `e2e-connections-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   await seedConnectedAccount(email);
 
   await page.goto('/settings/connections');
@@ -55,7 +55,7 @@ test('several Google accounts each show as Google Gmail and Google Calendar unde
   const email = `e2e-connections-multi-${Date.now()}@example.com`;
   const work = `work-${Date.now()}@example.com`;
   const personal = `personal-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   for (const externalAccountId of [work, personal]) {
     await seedConnectedAccount(email, { accountType: 'email', externalAccountId });
     await seedConnectedAccount(email, { accountType: 'calendar', externalAccountId });
@@ -81,7 +81,7 @@ test('the Connect Google account link points at the OAuth start route when Googl
   page,
 }) => {
   const email = `e2e-connections-link-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   await page.goto('/settings/connections');
   await expect(page.getByRole('heading', { name: 'Gmail & Google Calendar' })).toBeVisible();
@@ -99,7 +99,7 @@ test('the Connect Google account link points at the OAuth start route when Googl
 
 test('several Slack workspaces each show as their own named connection', async ({ page }) => {
   const email = `e2e-connections-slack-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const workspaces = [
     { id: `T_ACME_${Date.now()}`, name: 'Acme Corp', domain: 'acme.slack.com' },
     { id: `T_GLOBEX_${Date.now()}`, name: 'Globex', domain: 'globex.slack.com' },
@@ -137,7 +137,7 @@ test('the Connect Slack workspace link points at the OAuth start route when Slac
   page,
 }) => {
   const email = `e2e-connections-slack-link-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   await page.goto('/settings/connections');
 
@@ -159,7 +159,7 @@ test('an own Google account offers “Allow sending and booking” until it has 
   const email = `e2e-connections-write-${Date.now()}@example.com`;
   const readOnly = `readonly-${Date.now()}@example.com`;
   const writable = `writable-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const read = [
     'https://www.googleapis.com/auth/gmail.readonly',
     'https://www.googleapis.com/auth/calendar.readonly',
@@ -195,7 +195,7 @@ test('a read-only workspace can still set an account back to Private and disconn
   page,
 }) => {
   const email = `e2e-connections-readonly-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const accountId = await seedConnectedAccount(email);
 
   const supabase = createServiceClient();
@@ -237,11 +237,11 @@ test('a Member is only offered Private for their own account', async ({ page }) 
   const stamp = Date.now();
   const ownerEmail = `e2e-connections-owner-${stamp}@example.com`;
   const memberEmail = `e2e-connections-member-${stamp}@example.com`;
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   await addWorkspaceMember(ownerEmail, { email: memberEmail, role: 'member' });
 
   await page.context().clearCookies();
-  await signInViaMagicLink(page, memberEmail);
+  await signIn(page, memberEmail);
   await seedConnectedAccount(memberEmail);
   await page.goto('/settings/connections');
 
@@ -261,7 +261,7 @@ test('Connect Stripe explains when the Stripe App is not set up on this deployme
     Boolean(process.env.STRIPE_APP_CLIENT_ID),
     'The Stripe App is configured here, so the link goes to Stripe instead',
   );
-  await signInViaMagicLink(page, `e2e-connections-stripe-${Date.now()}@example.com`);
+  await signIn(page, `e2e-connections-stripe-${Date.now()}@example.com`);
   await page.goto('/settings/connections');
 
   await page.getByRole('link', { name: 'Connect Stripe' }).click();

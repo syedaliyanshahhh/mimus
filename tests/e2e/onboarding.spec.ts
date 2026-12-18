@@ -4,8 +4,10 @@ import {
   acceptTermsOnPage,
   clearMailbox,
   completeOnboardingOnPage,
-  latestMagicLink,
-  signInViaMagicLink,
+  enterCode,
+  latestEmailCode,
+  signIn,
+  TEST_PASSWORD,
 } from './helpers';
 
 async function membershipsOf(email: string) {
@@ -27,7 +29,7 @@ async function membershipsOf(email: string) {
 test('a new user names their company before reaching the app', async ({ page }) => {
   const email = `e2e-onboarding-${Date.now()}@example.com`;
 
-  await signInViaMagicLink(page, email, { onboard: false });
+  await signIn(page, email, { onboard: false });
 
   await expect(page).toHaveURL(/\/onboarding$/);
   // Signing up alone creates nothing.
@@ -64,7 +66,7 @@ test('a new user names their company before reaching the app', async ({ page }) 
 test('an invitee joins the inviting workspace without ever seeing onboarding', async ({ page }) => {
   const ownerEmail = `e2e-onboarding-owner-${Date.now()}@example.com`;
   const inviteeEmail = `e2e-onboarding-invitee-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   const [{ workspace_id: workspaceId }] = await membershipsOf(ownerEmail);
 
   const supabase = createServiceClient();
@@ -84,10 +86,12 @@ test('an invitee joins the inviting workspace without ever seeing onboarding', a
   await clearMailbox();
   await page.goto(`/invite/${token}`);
   await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: /create an account/i }).click();
+  await expect(page.getByRole('heading', { name: /create your account/i })).toBeVisible();
   await page.getByLabel('Email').fill(inviteeEmail);
-  await page.getByRole('button', { name: /send magic link/i }).click();
-  await expect(page.getByText(/check your email/i)).toBeVisible();
-  await page.goto(await latestMagicLink(inviteeEmail));
+  await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await enterCode(page, await latestEmailCode(inviteeEmail, /confirm/i));
 
   await expect(page).toHaveURL(/\/accept-terms\?next=%2Finvite%2F/);
   await acceptTermsOnPage(page);

@@ -3,14 +3,14 @@ import {
   completeOnboardingOnPage,
   seedConnectedAccount,
   seedInboundMessage,
-  signInViaMagicLink,
+  signIn,
 } from './helpers';
 
 test('an owner of two companies sees both on Universe and opens one', async ({ page }) => {
   const stamp = Date.now();
   const email = `e2e-universe-${stamp}@example.com`;
 
-  await signInViaMagicLink(page, email, { onboard: false });
+  await signIn(page, email, { onboard: false });
   await completeOnboardingOnPage(page, `Alpha ${stamp}`);
   const gmail = await seedConnectedAccount(email);
   await seedInboundMessage(gmail, {

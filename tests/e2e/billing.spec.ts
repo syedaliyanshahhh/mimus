@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink } from './helpers';
+import { signIn } from './helpers';
 
 // The global `plans` table isn't guaranteed empty here -- other vitest
 // suites (e.g. featureSwitches.test.ts) insert rows into it and nothing
@@ -9,7 +9,7 @@ import { signInViaMagicLink } from './helpers';
 // assuming zero.
 test('billing page renders either the empty-plans state or a real plan list', async ({ page }) => {
   const email = `e2e-billing-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   await page.goto('/billing');
 
   await expect(page.getByRole('heading', { name: 'Billing' })).toBeVisible();
@@ -27,7 +27,7 @@ test('billing page renders either the empty-plans state or a real plan list', as
 
 test('a read-only workspace shows the banner on Sky and billing', async ({ page }) => {
   const email = `e2e-billing-readonly-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   await expect(page).toHaveURL(/\/sky$/);
 
   const supabase = createServiceClient();

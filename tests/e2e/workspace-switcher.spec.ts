@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addWorkspaceMember, completeOnboardingOnPage, signInViaMagicLink } from './helpers';
+import { addWorkspaceMember, completeOnboardingOnPage, signIn } from './helpers';
 
 async function openAccountMenu(page: Page) {
   await page.getByRole('button', { name: 'Account menu' }).click();
@@ -12,7 +12,7 @@ test('a user in two companies switches between them and sees only that one', asy
   const teammateEmail = `e2e-switcher-teammate-${stamp}@example.com`;
 
   // First company, via sign-up onboarding, with a teammate in it.
-  await signInViaMagicLink(page, email, { onboard: false });
+  await signIn(page, email, { onboard: false });
   await completeOnboardingOnPage(page, `Alpha ${stamp}`);
   await addWorkspaceMember(email, { email: teammateEmail, role: 'member' });
 
