@@ -1,21 +1,15 @@
 # Mimus desktop
 
 A Tauri 2 shell around the web app (`https://getmimus.io` by default). It adds a tray icon,
-native meeting reminders, and deep-link sign-in.
+and native meeting reminders.
 
 ## Sign-in
 
 The webview appends `MimusDesktop/<version>` to its user agent (`src-tauri/src/user_agent.rs`,
-matched by `src/lib/desktop.ts`). The sign-in form then sends the magic link to `/auth/desktop`.
-That route runs in the system browser and only relays the PKCE code to
-`mimus://auth/callback?code=…`.
-
-The app maps that link to `<base>/auth/callback?code=…` (`src-tauri/src/deeplink.rs`) and loads
-it in the webview. The webview holds the code verifier, so the sign-in completes there and lands
-on Sky.
-
-Every Supabase project the app signs in against must allow `<site>/auth/desktop` as a redirect
-URL.
+matched by `src/lib/desktop.ts`). Sign-in is email + password, and new accounts and password
+resets confirm with a 6-digit emailed code typed into the page, so it all completes inside the
+webview. The `mimus://auth/callback` deep link (`src-tauri/src/deeplink.rs`) is no longer used
+by sign-in.
 
 ## Develop
 
