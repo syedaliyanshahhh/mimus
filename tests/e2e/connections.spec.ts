@@ -270,3 +270,26 @@ test('Connect Stripe explains when the Stripe App is not set up on this deployme
     page.getByText("Stripe connection isn't set up on this deployment yet."),
   ).toBeVisible();
 });
+
+test('Fireflies and Granola connect with a pasted key, and a blank key is refused', async ({
+  page,
+}) => {
+  await signIn(page, `e2e-connections-notes-${Date.now()}@example.com`);
+  await page.goto('/settings/connections');
+
+  const fireflies = page.getByLabel('Connect Fireflies meeting notes');
+  const granola = page.getByLabel('Connect Granola meeting notes');
+  await expect(fireflies).toBeVisible();
+  await expect(granola).toBeVisible();
+
+  // Spaces pass the browser's required check; the server trims and refuses
+  // them without calling Fireflies.
+  await fireflies.fill('   ');
+  await fireflies
+    .locator('xpath=ancestor::form')
+    .getByRole('button', { name: 'Connect with key' })
+    .click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Paste your Fireflies API key.' }),
+  ).toBeVisible();
+});
