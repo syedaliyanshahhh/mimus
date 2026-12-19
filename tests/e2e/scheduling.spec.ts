@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { seedConnectedAccount, seedInboundMessage, signInViaMagicLink } from './helpers';
+import { seedConnectedAccount, seedInboundMessage, signIn } from './helpers';
 
 test('Scheduling settings save the approval level and working hours', async ({ page }) => {
   const email = `e2e-sched-settings-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   await page.goto('/settings/scheduling');
   await expect(page.getByRole('heading', { level: 1, name: 'Scheduling' })).toBeVisible();
@@ -28,7 +28,7 @@ test('proposing times from an email lands it in Approvals, where it can be rejec
   page,
 }) => {
   const email = `e2e-sched-propose-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const inbox = await seedConnectedAccount(email, { accountType: 'email' });
   const messageId = await seedInboundMessage(inbox, {
     subject: 'Coffee next week?',
@@ -57,7 +57,7 @@ test('approving without the send permission shows why, and keeps the proposal', 
   page,
 }) => {
   const email = `e2e-sched-approve-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   // The scopes say "can send", so the proposal waits for approval -- but
   // the account has no stored credentials, so the send itself fails.
   const inbox = await seedConnectedAccount(email, {
@@ -84,7 +84,7 @@ test('approving without the send permission shows why, and keeps the proposal', 
 });
 
 test('the avatar menu links to Approvals and Scheduling', async ({ page }) => {
-  await signInViaMagicLink(page, `e2e-sched-menu-${Date.now()}@example.com`);
+  await signIn(page, `e2e-sched-menu-${Date.now()}@example.com`);
   await page.goto('/sky');
   await page.getByRole('button', { name: 'Account menu' }).click();
   await expect(page.getByRole('link', { name: 'Approvals' })).toHaveAttribute('href', '/approvals');

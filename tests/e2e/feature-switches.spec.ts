@@ -1,10 +1,10 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink } from './helpers';
+import { signIn } from './helpers';
 
 test('owner toggles a feature switch and it persists through real RLS', async ({ page }) => {
   const ownerEmail = `e2e-fs-owner-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   await page.goto('/feature-switches');
 
   await expect(page.getByRole('heading', { name: 'Feature switches' })).toBeVisible();
@@ -34,7 +34,7 @@ test('a non-owner member sees a gated message instead of controls', async ({ pag
   const ownerEmail = `e2e-fs-owner2-${Date.now()}@example.com`;
   const memberEmail = `e2e-fs-member-${Date.now()}@example.com`;
 
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
 
   const supabase = createServiceClient();
   const { data: ownerProfile } = await supabase
@@ -63,7 +63,7 @@ test('a non-owner member sees a gated message instead of controls', async ({ pag
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
-  await signInViaMagicLink(memberPage, memberEmail);
+  await signIn(memberPage, memberEmail);
 
   await memberPage.goto('/feature-switches');
   await expect(

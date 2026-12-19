@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  addWorkspaceMember,
-  seedConnectedAccount,
-  seedInboundMessage,
-  signInViaMagicLink,
-} from './helpers';
+import { addWorkspaceMember, seedConnectedAccount, seedInboundMessage, signIn } from './helpers';
 
 test('Sky shows the owner a panel per connected tool, and members a personal Sky', async ({
   browser,
@@ -14,7 +9,7 @@ test('Sky shows the owner a panel per connected tool, and members a personal Sky
   const memberEmail = `e2e-owner-sky-member-${stamp}@example.com`;
 
   const owner = await browser.newPage();
-  await signInViaMagicLink(owner, ownerEmail);
+  await signIn(owner, ownerEmail);
   // No tools connected yet: no panels.
   await expect(owner.getByText('Email · last 14 days')).toHaveCount(0);
 
@@ -40,7 +35,7 @@ test('Sky shows the owner a panel per connected tool, and members a personal Sky
     fromName: 'Friend',
   });
   const member = await browser.newPage();
-  await signInViaMagicLink(member, memberEmail);
+  await signIn(member, memberEmail);
   await member.goto('/sky');
   await expect(member.getByRole('heading', { name: /Good morning/ })).toBeVisible();
   await expect(member.getByRole('region', { name: 'Email · last 14 days' })).toHaveCount(0);

@@ -8,7 +8,7 @@ This is **V1, first stage: web app only**. See [`PLAN.md`](./PLAN.md) for the fu
 
 - **Framework:** Next.js 16 (App Router, Turbopack, Cache Components) + TypeScript, React 19
 - **Styling:** Tailwind CSS v4 (CSS-first config)
-- **Database/Auth:** Supabase (Postgres, Row-Level Security, magic-link Auth) — the permission boundary lives in RLS policies, not application code
+- **Database/Auth:** Supabase (Postgres, Row-Level Security, email + password Auth) — the permission boundary lives in RLS policies, not application code
 - **Billing:** Stripe (checkout + webhooks)
 - **Email:** Resend
 - **AI:** OpenAI Responses API (`openai`) behind a swappable `AiProvider` interface — GPT-6 Luna / GPT-6.1 Sol / GPT-5.6 Sol tiers
@@ -183,7 +183,7 @@ Supabase Studio is at `http://127.0.0.1:54323`.
 
 ### Auth email delivery
 
-Sign-in uses Supabase Auth's own magic-link mailer (`supabase.auth.signInWithOtp`) — this is **completely separate from Resend/`RESEND_API_KEY`**, which is only used for teammate-invite emails. Locally, every auth email (magic links, OTPs) is intercepted by the Supabase CLI's built-in test mailer and never leaves your machine — check **Mailpit at `http://127.0.0.1:54324`**, not a real inbox, to find it.
+Sign-in is email + password. New accounts confirm their email, and password resets are done, with a 6-digit code that Supabase Auth's own mailer sends (templates in `supabase/templates/`; hosted projects get the same HTML via the Management API). This is **completely separate from Resend/`RESEND_API_KEY`**, which is only used for teammate-invite emails. Locally, every auth email (sign-up and reset codes) is intercepted by the Supabase CLI's built-in test mailer and never leaves your machine — check **Mailpit at `http://127.0.0.1:54324`**, not a real inbox, to find it.
 
 If a sign-in email doesn't show up in Mailpit:
 
@@ -191,7 +191,7 @@ If a sign-in email doesn't show up in Mailpit:
 - Check the local rate limit — `supabase/config.toml`'s `auth.rate_limit.email_sent` caps you at 2 per hour by default, so repeated test sign-ins can silently throttle.
 - Restart the stack if it was left in a stale state: `npx supabase stop && npx supabase start`.
 
-For a real deployment, Supabase Cloud's default mailer is also rate-limited and meant for testing only — configure a custom SMTP provider under your Supabase project's Auth settings (`supabase/config.toml`'s commented-out `[auth.email.smtp]` block shows the shape) to have magic links actually land in users' real inboxes in production.
+For a real deployment, Supabase Cloud's default mailer is also rate-limited and meant for testing only — configure a custom SMTP provider under your Supabase project's Auth settings (`supabase/config.toml`'s commented-out `[auth.email.smtp]` block shows the shape) to have auth codes actually land in users' real inboxes in production.
 
 ## Environments
 
@@ -250,7 +250,7 @@ The app deploys to Vercel as a standard Next.js project against the `mimus-stagi
    - `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` for the Claude fallback.
    - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REDIRECT_URI=https://<your-app>.vercel.app/api/connectors/google/callback`.
    - Optional: `RESEND_API_KEY`/`RESEND_FROM_EMAIL` for invite emails, and the Microsoft, Slack and Calendly variables once those apps exist, each with its redirect URI on the same domain.
-4. **Supabase Auth URLs** (dashboard → `mimus-staging` → Authentication → URL Configuration): set Site URL to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/auth/callback` to Redirect URLs. Supabase's built-in email sender is heavily rate-limited; for demos, add custom SMTP (e.g. Resend) under Authentication → Emails so magic links aren't blocked.
+4. **Supabase Auth URLs** (dashboard → `mimus-staging` → Authentication → URL Configuration): set Site URL to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/auth/callback` to Redirect URLs. Supabase's built-in email sender is heavily rate-limited; for demos, add custom SMTP (e.g. Resend) under Authentication → Emails so auth codes aren't blocked.
 5. **Google Cloud Console.** Add `https://<your-app>.vercel.app/api/connectors/google/callback` to the OAuth client's Authorized redirect URIs. Add every demo user under Audience → Test users until the app is verified.
 6. **Redeploy** so the build picks up the variables, then smoke-test: sign in → Connect Google → Allow sending and booking → Ask → Propose meeting times → Approve. In Vercel's Settings → Cron Jobs, "Run" on each job should return 200.
 

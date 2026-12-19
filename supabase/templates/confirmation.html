@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <body
+    style="
+      margin: 0;
+      padding: 32px 16px;
+      background: #faf9f7;
+      font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+      color: #1c1b19;
+    "
+  >
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table
+            role="presentation"
+            width="100%"
+            style="
+              max-width: 420px;
+              background: #ffffff;
+              border: 1px solid #e7e4de;
+              border-radius: 12px;
+              padding: 32px;
+            "
+          >
+            <tr>
+              <td style="font-size: 20px; font-weight: 600; padding-bottom: 8px">
+                Confirm your email
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size: 15px; line-height: 1.5; color: #55524c; padding-bottom: 24px">
+                Enter this code in Mimus to finish creating your account.
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  font-size: 32px;
+                  font-weight: 600;
+                  letter-spacing: 8px;
+                  font-family: ui-monospace, Menlo, monospace;
+                  padding-bottom: 24px;
+                "
+              >
+                {{ .Token }}
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size: 13px; line-height: 1.5; color: #7a766e">
+                The code expires in 1 hour. If you didn't ask for it, you can ignore this email.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

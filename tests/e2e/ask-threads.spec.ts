@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { signInViaMagicLink, stubAsk, workspaceOf } from './helpers';
+import { signIn, stubAsk, workspaceOf } from './helpers';
 
 // The model is the one stubbed boundary (no AI key in CI). The stub stands
 // in for POST /api/agent/ask whole, so it also writes what that route
@@ -10,7 +10,7 @@ import { signInViaMagicLink, stubAsk, workspaceOf } from './helpers';
 
 test('a two-turn conversation on /ask persists across a reload', async ({ page }) => {
   const email = `e2e-ask-threads-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const stub = stubAsk(page, await workspaceOf(email));
   await stub.route;
 
@@ -53,7 +53,7 @@ test('a two-turn conversation on /ask persists across a reload', async ({ page }
 
 test('the Ask bar continues its thread and links to it on /ask', async ({ page }) => {
   const email = `e2e-ask-bar-thread-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const stub = stubAsk(page, await workspaceOf(email));
   await stub.route;
 
@@ -84,7 +84,7 @@ test('the Ask bar continues its thread and links to it on /ask', async ({ page }
 test("another user's thread is not found", async ({ page }) => {
   const owner = `e2e-ask-thread-owner-${Date.now()}@example.com`;
   const outsider = `e2e-ask-thread-outsider-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, owner);
+  await signIn(page, owner);
   const { userId, workspaceId } = await workspaceOf(owner);
   const { data: thread } = await createServiceClient()
     .from('ai_threads')
@@ -94,7 +94,7 @@ test("another user's thread is not found", async ({ page }) => {
     .throwOnError();
 
   await page.context().clearCookies();
-  await signInViaMagicLink(page, outsider);
+  await signIn(page, outsider);
   await page.goto(`/ask/${thread!.id}`);
 
   await expect(page.getByText('Private board prep')).toHaveCount(0);

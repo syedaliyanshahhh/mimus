@@ -1,7 +1,7 @@
 import { createServiceClient } from '@/src/db/service';
 import { upsertMessage } from '@/src/server/shared/normalize';
 import { expect, test } from '@playwright/test';
-import { seedConnectedAccount, signInViaMagicLink } from './helpers';
+import { seedConnectedAccount, signIn } from './helpers';
 
 async function seedMessage(email: string, subject: string): Promise<string> {
   const accountId = await seedConnectedAccount(email);
@@ -23,7 +23,7 @@ async function seedMessage(email: string, subject: string): Promise<string> {
 
 test('asking Mimus shows the answer with sources that open the real message', async ({ page }) => {
   const email = `e2e-ask-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const messageId = await seedMessage(email, 'Lease renewal');
 
   // The model call is the one stubbed boundary (no OpenAI key in CI);
@@ -96,7 +96,7 @@ test('asking Mimus shows the answer with sources that open the real message', as
 });
 
 test('asking Mimus before the AI is configured says so', async ({ page }) => {
-  await signInViaMagicLink(page, `e2e-ask-unconfigured-${Date.now()}@example.com`);
+  await signIn(page, `e2e-ask-unconfigured-${Date.now()}@example.com`);
   await page.route('**/api/agent/ask', (route) =>
     route.fulfill({ status: 503, json: { error: 'Mimus AI is not configured yet' } }),
   );
@@ -115,11 +115,11 @@ test('asking Mimus before the AI is configured says so', async ({ page }) => {
 test("a source link to someone else's private message is not found", async ({ page }) => {
   const owner = `e2e-ask-owner-${Date.now()}@example.com`;
   const outsider = `e2e-ask-outsider-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, owner);
+  await signIn(page, owner);
   const messageId = await seedMessage(owner, 'Private board notes');
 
   await page.context().clearCookies();
-  await signInViaMagicLink(page, outsider);
+  await signIn(page, outsider);
   await page.goto(`/sources/message/${messageId}`);
 
   await expect(page.getByText('Private board notes')).toHaveCount(0);

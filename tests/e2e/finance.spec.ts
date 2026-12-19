@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { seedConnectedAccount, signInViaMagicLink, workspaceOf } from './helpers';
+import { seedConnectedAccount, signIn, workspaceOf } from './helpers';
 
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -10,7 +10,7 @@ test('Canopy Finance shows receivables from QuickBooks and swoops to the invoice
 }) => {
   const stamp = Date.now();
   const email = `e2e-finance-${stamp}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   // Without books, Finance keeps the empty state.
   await page.goto('/canopy/finance');
@@ -64,7 +64,7 @@ test('a connected Stripe account shows MRR on Sky and its payments on Canopy Fin
 }) => {
   const stamp = Date.now();
   const email = `e2e-stripe-${stamp}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   const stripe = await seedConnectedAccount(email, {
     provider: 'stripe',

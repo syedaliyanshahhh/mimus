@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { createServiceClient } from '@/src/db/service';
-import { signInViaMagicLink } from './helpers';
+import { signIn } from './helpers';
 
 test('an owner on a two-seat plan sees the count and is stopped at the limit', async ({ page }) => {
   const stamp = Date.now();
   const email = `e2e-seats-owner-${stamp}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   // Put the owner's new workspace on a two-seat plan.
   const supabase = createServiceClient();

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { createServiceClient } from '@/src/db/service';
-import { seedConnectedAccount, signInViaMagicLink } from './helpers';
+import { seedConnectedAccount, signIn } from './helpers';
 
 test("Sky shows today's real meetings once a calendar is connected", async ({ page }) => {
   const email = `e2e-sky-calendar-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
 
   // Nothing connected yet: the card says how to fill it.
   await page.goto('/sky');

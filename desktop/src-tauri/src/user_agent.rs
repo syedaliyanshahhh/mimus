@@ -1,5 +1,5 @@
 /// Must match `DESKTOP_UA_MARKER` in the web app (src/lib/desktop.ts), which
-/// switches magic links to the mimus:// relay and turns on reminders.
+/// turns on native meeting reminders.
 pub const MARKER: &str = "MimusDesktop";
 
 /// Tauri can only replace the webview's user agent, not append to it, so

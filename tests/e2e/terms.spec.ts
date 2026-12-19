@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/src/db/service';
 import { expect, test } from '@playwright/test';
-import { acceptTermsOnPage, completeOnboardingOnPage, signInViaMagicLink } from './helpers';
+import { acceptTermsOnPage, completeOnboardingOnPage, signIn } from './helpers';
 
 async function acceptancesFor(email: string) {
   const supabase = createServiceClient();
@@ -20,7 +20,7 @@ async function acceptancesFor(email: string) {
 
 test('a new user accepts the Terms and confirms their age before using Mimus', async ({ page }) => {
   const email = `e2e-terms-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email, { acceptTerms: false });
+  await signIn(page, email, { acceptTerms: false });
 
   await expect(page).toHaveURL(/\/accept-terms/);
   await expect(page.getByRole('link', { name: 'Terms of Service' })).toBeVisible();
@@ -46,7 +46,7 @@ test('a new user accepts the Terms and confirms their age before using Mimus', a
 
 test('a user who has not accepted the current version is asked again', async ({ page }) => {
   const email = `e2e-terms-again-${Date.now()}@example.com`;
-  await signInViaMagicLink(page, email);
+  await signIn(page, email);
   const { userId } = await acceptancesFor(email);
 
   // As if the Terms changed: their acceptance is for an older version.

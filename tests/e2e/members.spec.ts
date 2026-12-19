@@ -4,8 +4,10 @@ import {
   acceptTermsOnPage,
   addWorkspaceMember,
   latestInviteToken,
-  latestMagicLink,
-  signInViaMagicLink,
+  enterCode,
+  latestEmailCode,
+  signIn,
+  TEST_PASSWORD,
 } from './helpers';
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3000';
@@ -17,7 +19,7 @@ test('owner invites, promotes, and removes a teammate through real RLS', async (
   const ownerEmail = `e2e-members-owner-${Date.now()}@example.com`;
   const inviteeEmail = `e2e-members-invitee-${Date.now()}@example.com`;
 
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   await page.goto('/members');
 
   await page.getByLabel('Email').fill(inviteeEmail);
@@ -34,12 +36,12 @@ test('owner invites, promotes, and removes a teammate through real RLS', async (
 
   await inviteePage.goto(inviteLink);
   await inviteePage.getByRole('link', { name: 'Sign in' }).click();
+  await inviteePage.getByRole('link', { name: /create an account/i }).click();
+  await expect(inviteePage.getByRole('heading', { name: /create your account/i })).toBeVisible();
   await inviteePage.getByLabel('Email').fill(inviteeEmail);
-  await inviteePage.getByRole('button', { name: /send magic link/i }).click();
-  await expect(inviteePage.getByText(/check your email/i)).toBeVisible();
-
-  const magicLink = await latestMagicLink(inviteeEmail);
-  await inviteePage.goto(magicLink);
+  await inviteePage.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+  await inviteePage.getByRole('button', { name: 'Create account' }).click();
+  await enterCode(inviteePage, await latestEmailCode(inviteeEmail, /confirm/i));
   // The clickwrap comes first, then carries on to the invite.
   await expect(inviteePage).toHaveURL(/\/accept-terms\?next=%2Finvite%2F/);
   await acceptTermsOnPage(inviteePage);
@@ -100,7 +102,7 @@ test('owner assigns who a member reports to', async ({ page }) => {
   const managerEmail = `e2e-reports-manager-${stamp}@example.com`;
   const memberEmail = `e2e-reports-member-${stamp}@example.com`;
 
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   const manager = await addWorkspaceMember(ownerEmail, { email: managerEmail, role: 'manager' });
   const member = await addWorkspaceMember(ownerEmail, { email: memberEmail, role: 'member' });
 
@@ -136,7 +138,7 @@ test('a removed member can still reach Settings → Account to delete their acco
   const ownerEmail = `e2e-removed-owner-${stamp}@example.com`;
   const memberEmail = `e2e-removed-member-${stamp}@example.com`;
 
-  await signInViaMagicLink(page, ownerEmail);
+  await signIn(page, ownerEmail);
   const member = await addWorkspaceMember(ownerEmail, { email: memberEmail, role: 'member' });
   await createServiceClient()
     .from('workspace_members')
@@ -145,7 +147,7 @@ test('a removed member can still reach Settings → Account to delete their acco
     .throwOnError();
 
   await page.context().clearCookies();
-  await signInViaMagicLink(page, memberEmail);
+  await signIn(page, memberEmail);
   await page.goto('/settings/account');
   await expect(page.getByText(`Signed in as ${memberEmail}`)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible();
