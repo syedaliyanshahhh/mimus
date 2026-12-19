@@ -2,7 +2,7 @@ import { createServiceClient } from '@/src/db/service';
 import { markNeedsReauthIfRevoked } from '@/src/server/connectors/authErrors';
 import { decryptToken, pgByteaToBuffer } from '@/src/server/crypto/tokenVault';
 
-async function readStoredAccessToken(connectedAccountId: string) {
+export async function readStoredAccessToken(connectedAccountId: string) {
   const { data: secret, error } = await createServiceClient()
     .from('connected_account_secrets')
     .select('encrypted_access_token, key_version, updated_at')

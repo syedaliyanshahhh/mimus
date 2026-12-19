@@ -2,8 +2,10 @@
 // architecture doc -- a swappable boundary so Slack/Calendly (M3) and the
 // AI tool layer (M4) never need to know which provider they're talking to.
 
-export type Provider = 'google' | 'microsoft' | 'slack' | 'calendly' | 'quickbooks' | 'stripe';
-export type AccountType = 'email' | 'calendar' | 'slack' | 'scheduling' | 'accounting' | 'payments';
+export type Provider =
+  'google' | 'microsoft' | 'slack' | 'calendly' | 'quickbooks' | 'stripe' | 'fireflies' | 'granola';
+export type AccountType =
+  'email' | 'calendar' | 'slack' | 'scheduling' | 'accounting' | 'payments' | 'meetings';
 export type ConnectedAccountStatus = 'connected' | 'needs_reauth' | 'error' | 'disconnected';
 
 export interface ConnectedAccountRow {

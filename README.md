@@ -147,6 +147,25 @@ The figures show on Sky (owner money row), Canopy → Finance and through the AI
 4. Set `STRIPE_APP_SECRET_KEY` (the secret key of the account the app was uploaded from, same mode as the link; separate from billing's `STRIPE_SECRET_KEY`), `STRIPE_APP_CLIENT_ID` and `STRIPE_APP_REDIRECT_URI` (one of the manifest's `allowed_redirect_uris`) on Vercel / in `.env.local`.
 5. Until the app is published, also set `STRIPE_APP_INSTALL_URL` to the install link copied from the **External test** tab (sandbox links work only with sandbox accounts). For live customers, submit the app for Stripe's review; public install links don't work until it's published. Up to 25 external testers can use the test link before that.
 
+### Meeting notes: Fireflies and Granola
+
+Read-only, with no deployment setup. On Settings → Connections, a user pastes their own API key: **Fireflies** from Integrations → Fireflies API (any plan), **Granola** from Settings → Connect → API keys (Business or Enterprise plan only). The key is checked, stored encrypted like an access token with no refresh token, and the last 90 days import at once. A rejected key (`auth_failed` / `INVALID_API_KEY`) marks the account `needs_reauth`. To reconnect, paste a new key.
+
+Each meeting becomes one `messages` row under a provider `fireflies`/`granola`, account_type `meetings` account (migration 0039), just as Slack messages do:
+
+- `subject` holds the title.
+- `snippet` holds the short summary.
+- `body_text` holds the summary and action items, then the transcript as `Speaker: text` lines.
+- Attendees are stored as participants.
+
+Embedding, `semanticSearch`, the `searchMeetingNotes` agent tool and the messages RLS all apply unchanged, and every connection starts Private.
+
+How new meetings arrive:
+
+- **Granola:** Mimus registers a personal-scope webhook through Granola's API on connect (HTTPS origins only, so not on localhost). It verifies deliveries with Standard Webhooks signatures. The endpoint id is kept in `provider_team_id`, and disconnecting deletes the endpoint.
+- **Fireflies:** Fireflies has no API for this. The person who connected it opens **Set up instant import** on the connection and pastes the shown URL and signing secret into Fireflies' webhook settings. The secret is generated per account, and unsigned deliveries are refused.
+- **Daily catch-up:** `/api/cron/poll-fireflies` and `/api/cron/poll-granola` catch anything a webhook missed, for both providers.
+
 ### Scheduling and approvals (Milestone 5)
 
 Connecting stays read-only. On `/settings/connections`, **Allow sending and booking** on one of your own Google or Microsoft accounts reruns OAuth with incremental consent for `gmail.send` + `calendar.events` (Google) or `Mail.Send` + `Calendars.ReadWrite` (Microsoft), updating that account's rows in place. `src/server/connectors/write.ts` is the only path to sending or booking, and refuses any account that wasn't granted every write scope (`writeScopes.ts`).
