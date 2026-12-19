@@ -1,7 +1,12 @@
-import { isGoogleConfigured, isSlackConfigured } from '@/src/server/connectors/bootstrap';
+import {
+  isGoogleConfigured,
+  isSlackConfigured,
+  readWebhookSecret,
+} from '@/src/server/connectors/bootstrap';
 import { connectionIdentifier, connectionLabel } from '@/src/server/connectors/labels';
 import { canSendAndBook } from '@/src/server/connectors/writeScopes';
 import type { AccountType, Provider } from '@/src/server/connectors/types';
+import { getBaseUrl } from '@/src/server/http/getBaseUrl';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -9,8 +14,13 @@ import { Suspense, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { disconnectAccount } from './actions';
-import { StripeKeyForm } from './stripe-key-form';
+import {
+  connectFirefliesWithKey,
+  connectGranolaWithKey,
+  connectStripeWithKey,
+  disconnectAccount,
+} from './actions';
+import { KeyForm } from './key-form';
 import { VisibilitySelect } from './visibility-select';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -151,6 +161,11 @@ async function ConnectionsList({ searchParams }: { searchParams: SearchParams })
                 key={account.id}
                 account={account}
                 showIdentifier
+                setup={
+                  account.provider === 'fireflies' && account.owner_user_id === userId ? (
+                    <FirefliesWebhookSetup accountId={account.id} />
+                  ) : null
+                }
                 sendAndBook={
                   account.provider === 'microsoft' &&
                   account.account_type === 'email' &&
@@ -176,8 +191,28 @@ async function ConnectionsList({ searchParams }: { searchParams: SearchParams })
             Connect Stripe
           </Link>
         </div>
-        <div className="mt-6">
-          <StripeKeyForm />
+        <div className="mt-6 flex flex-col gap-6">
+          <KeyForm
+            action={connectStripeWithKey}
+            title="Connect Stripe with an API key"
+            help="In Stripe, open Developers → API keys → Create restricted key, and give it Read access to Balance, Charges, Customers, Invoices, Subscriptions, Payouts and Events."
+            placeholder="rk_live_…"
+            connectedNote="Connected. Your Stripe data is importing and shows on Sky and Canopy → Finance in a minute."
+          />
+          <KeyForm
+            action={connectFirefliesWithKey}
+            title="Connect Fireflies meeting notes"
+            help="In Fireflies, open Integrations → Fireflies API and copy your API key. Mimus imports your meetings from the last 90 days: summaries, action items and transcripts."
+            placeholder="Fireflies API key"
+            connectedNote="Connected. Your meetings are importing. To get new meetings within minutes, open “Set up instant import” on the Fireflies connection above."
+          />
+          <KeyForm
+            action={connectGranolaWithKey}
+            title="Connect Granola meeting notes"
+            help="Needs a Granola Business or Enterprise plan. In Granola, open Settings → Connect → API keys and create a personal key. Mimus imports your notes from the last 90 days, and new notes as they’re written."
+            placeholder="grn_…"
+            connectedNote="Connected. Your Granola notes are importing and Sky can search them in a few minutes."
+          />
         </div>
       </Card>
     </div>
@@ -371,10 +406,12 @@ function AccountItem({
   account,
   showIdentifier = false,
   sendAndBook,
+  setup,
 }: {
   account: AccountRow;
   showIdentifier?: boolean;
   sendAndBook?: ReactNode;
+  setup?: ReactNode;
 }) {
   const identifier = showIdentifier ? connectionIdentifier(account) : null;
   return (
@@ -393,6 +430,12 @@ function AccountItem({
             To end access in Stripe too, uninstall the Mimus app or delete the key you pasted.
           </span>
         )}
+        {account.provider === 'fireflies' && account.canEdit && (
+          <span className="text-xs text-ink-faint">
+            To end access in Fireflies too, delete the API key and the Mimus webhook there.
+          </span>
+        )}
+        {setup}
       </div>
       <div className="flex items-center gap-3">
         {sendAndBook}
@@ -425,5 +468,38 @@ function DisconnectButton({ accountId }: { accountId: string }) {
         Disconnect
       </Button>
     </form>
+  );
+}
+
+// Fireflies has no API to register a webhook, so the person who connected
+// it pastes this URL and secret into Fireflies themselves. Shown only to
+// them: the secret is what proves a delivery came from their Fireflies.
+async function FirefliesWebhookSetup({ accountId }: { accountId: string }) {
+  const secret = await readWebhookSecret(accountId);
+  if (!secret) return null;
+  const url = `${await getBaseUrl()}/api/webhooks/fireflies?account=${accountId}`;
+  const field =
+    'w-full rounded-md border border-line-muted bg-paper px-2 py-1 font-mono text-xs text-ink';
+  return (
+    <details className="mt-2 text-sm text-ink-muted">
+      <summary className="cursor-pointer font-medium text-accent-strong hover:text-accent">
+        Set up instant import
+      </summary>
+      <div className="mt-2 flex max-w-xl flex-col gap-2">
+        <p>
+          Without this, new meetings arrive once a day. In Fireflies, open Settings → Developer
+          settings → Webhooks, paste these, tick “Meeting transcribed” and “Resend when a meeting’s
+          notes change”, and save.
+        </p>
+        <label className="flex flex-col gap-1">
+          Webhook URL
+          <input readOnly value={url} className={field} />
+        </label>
+        <label className="flex flex-col gap-1">
+          Signing secret
+          <input readOnly value={secret} className={field} />
+        </label>
+      </div>
+    </details>
   );
 }

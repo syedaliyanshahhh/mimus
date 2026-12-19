@@ -7,14 +7,21 @@ export const AGENT_MODULES: AgentModule[] = [
     name: 'lookup',
     nature: 'lookup',
     description:
-      'Find a specific fact in email, calendar, Slack or QuickBooks (who, when, what was said, cash, invoices).',
+      'Find a specific fact in email, calendar, Slack, meeting notes or QuickBooks (who, when, what was said, cash, invoices).',
     defaultTier: 'fast',
     defaultPriority: 'interactive',
-    needs: { sources: ['email', 'calendar', 'slack', 'accounting'] },
+    needs: { sources: ['email', 'calendar', 'slack', 'accounting', 'meetings'] },
     permissions: {},
-    tools: ['semanticSearch', 'searchMessages', 'searchEvents', 'slackSearch', 'searchFinance'],
+    tools: [
+      'semanticSearch',
+      'searchMessages',
+      'searchEvents',
+      'slackSearch',
+      'searchMeetingNotes',
+      'searchFinance',
+    ],
     instructions:
-      'Use semanticSearch to find things by topic or meaning; use searchMessages or searchEvents for exact words, a sender or a date range; use searchFinance for money: cash, revenue, invoices, bills, who owes what. Answer the question directly in one to three sentences.',
+      'Use semanticSearch to find things by topic or meaning; use searchMessages or searchEvents for exact words, a sender or a date range; use searchMeetingNotes for what was said or agreed in a meeting; use searchFinance for money: cash, revenue, invoices, bills, who owes what. Answer the question directly in one to three sentences.',
   },
   {
     name: 'briefing',
@@ -23,11 +30,18 @@ export const AGENT_MODULES: AgentModule[] = [
       'Summarize or prioritize across sources: what needs attention, catch-ups, status of a topic.',
     defaultTier: 'standard',
     defaultPriority: 'interactive',
-    needs: { sources: ['email', 'calendar', 'slack', 'accounting'], crossSource: true },
+    needs: { sources: ['email', 'calendar', 'slack', 'accounting', 'meetings'], crossSource: true },
     permissions: {},
-    tools: ['semanticSearch', 'searchMessages', 'searchEvents', 'slackSearch', 'searchFinance'],
+    tools: [
+      'semanticSearch',
+      'searchMessages',
+      'searchEvents',
+      'slackSearch',
+      'searchMeetingNotes',
+      'searchFinance',
+    ],
     instructions:
-      'Use semanticSearch for a topic across email, Slack and calendar, searchMessages, searchEvents or slackSearch for exact words or a time window, and searchFinance for money. Then give a short prioritized summary as bullet points.',
+      'Use semanticSearch for a topic across email, Slack and calendar, searchMessages, searchEvents or slackSearch for exact words or a time window, searchMeetingNotes for what was said or agreed in a meeting, and searchFinance for money. Then give a short prioritized summary as bullet points.',
   },
   {
     name: 'draft',

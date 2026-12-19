@@ -12,7 +12,7 @@ const POLL_INTERVAL_MS = 10 * 60 * 1000;
 // left to resume-backfills, and accounts that need reconnecting are
 // skipped (the token refresh that failed for them would only fail again).
 export async function pollDueAccounts(
-  provider: 'calendly' | 'quickbooks' | 'stripe',
+  provider: 'calendly' | 'quickbooks' | 'stripe' | 'fireflies' | 'granola',
   { limit = 10, now = new Date() }: { limit?: number; now?: Date } = {},
 ): Promise<{ polled: string[]; failed: string[] }> {
   const supabase = createServiceClient();

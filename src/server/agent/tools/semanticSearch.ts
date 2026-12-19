@@ -169,7 +169,12 @@ async function describe(ctx: ToolContext, ranked: Key[], bestChunk: Map<Key, Chu
     if (key.startsWith('message:') && message) {
       const title = message.subject ?? message.snippet ?? '(no subject)';
       data.push({
-        kind: message.connected_accounts.account_type === 'slack' ? 'slack' : 'email',
+        kind:
+          message.connected_accounts.account_type === 'slack'
+            ? 'slack'
+            : message.connected_accounts.account_type === 'meetings'
+              ? 'meeting'
+              : 'email',
         id,
         subject: message.subject,
         from: message.from_person?.display_name ?? message.from_person?.email ?? null,

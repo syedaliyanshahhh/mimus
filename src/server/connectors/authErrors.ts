@@ -8,6 +8,8 @@ const REVOKED_CODES = new Set([
   'token_revoked', // Slack
   'invalid_auth', // Slack
   'account_inactive', // Slack
+  'auth_failed', // Fireflies: invalid or revoked API key
+  'INVALID_API_KEY', // Granola
 ]);
 
 export function isRevokedAuthError(err: unknown): boolean {

@@ -1,8 +1,15 @@
 'use server';
 
 import { assertWorkspaceWritable } from '@/src/server/billing/killSwitch';
-import { completeStripeKeyConnection, getConnector } from '@/src/server/connectors/bootstrap';
-import type { Provider } from '@/src/server/connectors/types';
+import {
+  completeFirefliesKeyConnection,
+  completeGranolaKeyConnection,
+  completeStripeKeyConnection,
+  getConnector,
+  registerGranolaWebhook,
+} from '@/src/server/connectors/bootstrap';
+import type { ConnectedAccountRow, Provider } from '@/src/server/connectors/types';
+import { getBaseUrl } from '@/src/server/http/getBaseUrl';
 import { getCurrentWorkspaceContext } from '@/src/server/workspaces/getCurrentWorkspaceContext';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
@@ -67,39 +74,71 @@ export async function disconnectAccount(connectedAccountId: string) {
   revalidatePath('/settings/connections');
 }
 
-export type StripeKeyState = { error: string | null; connected: boolean };
+export type KeyFormState = { error: string | null; connected: boolean };
 
-// Connects the user's own Stripe account from a key they paste, for
-// deployments without the Stripe App set up. The import runs after the
+// Connects an account from an API key the user pastes (Stripe without the
+// Stripe App; Fireflies and Granola always). The import runs after the
 // response, like the OAuth callbacks' first import.
-export async function connectStripeWithKey(
-  _previous: StripeKeyState,
+async function connectWithKey(
+  provider: Provider,
+  label: string,
+  complete: (params: {
+    workspaceId: string;
+    userId: string;
+    apiKey: string;
+  }) => Promise<ConnectedAccountRow[]>,
   formData: FormData,
-): Promise<StripeKeyState> {
+  afterConnect?: (connectedAccountId: string) => Promise<void>,
+): Promise<KeyFormState> {
   const { workspaceId, userId } = await requireContext();
   // A lapsed workspace can't add accounts (each one starts an import).
   await assertWorkspaceWritable(workspaceId);
 
   let rows;
   try {
-    rows = await completeStripeKeyConnection({
-      workspaceId,
-      userId,
-      apiKey: String(formData.get('apiKey') ?? ''),
-    });
+    rows = await complete({ workspaceId, userId, apiKey: String(formData.get('apiKey') ?? '') });
   } catch (err) {
     return {
-      error: err instanceof Error ? err.message : 'Could not connect Stripe.',
+      error: err instanceof Error ? err.message : `Could not connect ${label}.`,
       connected: false,
     };
   }
   for (const row of rows) {
-    after(() =>
-      getConnector('stripe')
+    after(async () => {
+      // Webhook setup failing leaves the daily poll, so it never blocks the import.
+      await afterConnect?.(row.id).catch((err) =>
+        console.error(`${label} webhook setup failed for account ${row.id}`, err),
+      );
+      await getConnector(provider)
         .backfill(row.id)
-        .catch((err) => console.error(`Stripe import failed for account ${row.id}`, err)),
-    );
+        .catch((err) => console.error(`${label} import failed for account ${row.id}`, err));
+    });
   }
   revalidatePath('/settings/connections');
   return { error: null, connected: true };
+}
+
+export async function connectStripeWithKey(
+  _previous: KeyFormState,
+  formData: FormData,
+): Promise<KeyFormState> {
+  return connectWithKey('stripe', 'Stripe', completeStripeKeyConnection, formData);
+}
+
+export async function connectFirefliesWithKey(
+  _previous: KeyFormState,
+  formData: FormData,
+): Promise<KeyFormState> {
+  return connectWithKey('fireflies', 'Fireflies', completeFirefliesKeyConnection, formData);
+}
+
+export async function connectGranolaWithKey(
+  _previous: KeyFormState,
+  formData: FormData,
+): Promise<KeyFormState> {
+  // Granola delivers to this deployment's own origin.
+  const origin = await getBaseUrl();
+  return connectWithKey('granola', 'Granola', completeGranolaKeyConnection, formData, (id) =>
+    registerGranolaWebhook(id, origin),
+  );
 }
